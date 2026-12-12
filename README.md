@@ -101,6 +101,8 @@ What's in it:
 - **Tax engine**: a market × product-type matrix (click a cell to edit or override a rule), the full rule list with validity dates, and the *one product, five tax answers* calculator with an as-of date.
 - **AI assistant** (WF13 agent) that can also answer tax questions from the TaxRules table.
 - **Demo data mode**: without a key the app shows clearly labelled sample data, so it can be explored before connecting.
+- **Demo invoice history**: 20 invoices dated July–November (numbers `0901`–`0920`, customer ids `DEMO-…`, field `InvoiceDate`) so the monthly and per-market charts show a realistic trend across all five markets. They have no PDF and sort below the real numbers, so WF8 keeps numbering from 1005.
+- **Read-only demo key**: emails are masked in list and chat responses (`s•••@gmail.com`); the assistant counts invoices from a computed summary, so its numbers match the dashboard (Issued / Error / Validated, no "open" status).
 - **Customer channels** (in *Connection settings*): the live channels and agents (Telegram service bot with its button menu, sales email agent, manager bot, in-app assistant) and WhatsApp Business marked as planned for the next version.
 
 ![Tax engine: one product, five tax answers (English)](docs/screenshots/app-tax-engine-en.png)
