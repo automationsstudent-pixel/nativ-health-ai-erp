@@ -71,7 +71,7 @@ Base `AI-ERP`, field names exactly as in the brief, plus `ErrorNote` on Invoices
 | Table | Fields |
 |---|---|
 | Invoices | InvoiceNumber, CustomerId, Amount, VatAmount, Total, Status (`Validated` → `Issued` / `Error`), PdfUrl, Created, ErrorNote |
-| Leads | Name, Email, Company, Status (`New`, `Invalid`, `Duplicate`, `Contacted`, `Interested`, `Not Interested`, `Question`, `Error`), Created, ErrorNote |
+| Leads | Name, Email, Company, Status (`New`, `Demo`, `Invalid`, `Duplicate`, `Contacted`, `Interested`, `Not Interested`, `Question`, `Error`), Created, ErrorNote |
 | Products | Name, Category, Price (₪ incl. VAT), Description, InStock |
 | Tasks | Title, Status (`Open`) |
 
@@ -95,8 +95,8 @@ API contract: request `{ action, table?, id?, payload?, locale?, key }`, respons
 2. In n8n create credentials: Airtable PAT, Google Gemini (API key from [Google AI Studio](https://aistudio.google.com/apikey), the free tier is enough), Qdrant, Telegram (two bots), Gmail OAuth2, Google Drive OAuth2.
 3. Import the JSON files, pick your base and credentials in each red node.
 4. Replace the placeholders: `123456789` = owner's Telegram chat id (WF-ERR, WF5, WF9), `CHANGE_ME_KEY` = your app key (WF13). WF8 uploads to the Drive root unless you pick a folder.
-5. In every workflow set *Settings → Error Workflow* to **WF-ERR - Error handler**.
-6. Run WF7 and WF6 once to fill Qdrant (n8n creates the collections with the Gemini embedding size; if you switch embedding models, delete the `policies` and `products` collections first), then activate WF1, WF3, WF5, WF8, WF9, WF13 (and WF4a/WF4b when you're ready to send real emails).
+5. In every workflow set *Settings → Error Workflow* to **WF-ERR - Error handler**, and publish WF-ERR itself. On this n8n Cloud version the error workflow did not fire until it was published.
+6. Run WF7 and WF6 once to fill Qdrant (n8n creates the collections with the Gemini embedding size; if you switch embedding models, delete the `policies` and `products` collections first), then activate WF1, WF3, WF5, WF8, WF9, WF13 (and WF4a/WF4b when you're ready to send real emails). Before turning on WF4a, make sure every lead with `Status=New` is a real address you mean to email: the demo leads here use `example.com` and were moved to `Status=Demo`.
 
 Never commit real chat ids, keys or tokens: export, then put the placeholders back.
 
