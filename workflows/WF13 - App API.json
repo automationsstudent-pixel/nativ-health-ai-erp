@@ -1,0 +1,1147 @@
+{
+  "name": "WF13 - App API",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## WF13 - App API (webhook for dashboard.html)\nPOST {action, table?, id?, payload?, locale?, key} -> {ok, data?, error?:{code,message}}.\nActions: list, create, update, chat. Unknown -> UNKNOWN_ACTION. Wrong key -> UNAUTHORIZED (secret lives in node 'Key ok?'; replace CHANGE_ME_KEY).\nAirtable errors -> 500 with a message (error handling).\nThe Airtable token lives only here, never in the browser.",
+        "width": 520,
+        "height": 280
+      },
+      "id": "8d8b7ee8-96db-423c-bcce-f60d188c4d1d",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -500,
+        -420
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "erp",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "90090908-fba6-4811-aab2-db710046aa21",
+      "name": "Request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "4bb6dd80-59fb-45d1-80a4-e116001a0868"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "7fec1cea-3a62-4eb2-8029-458860a3efe7",
+              "leftValue": "={{ $json.body.key }}",
+              "rightValue": "CHANGE_ME_KEY",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "7c1d0eb1-508f-4d55-a322-63aa90cce2be",
+      "name": "Key ok?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: { code: \"UNAUTHORIZED\", message: \"bad key\" } } }}",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "id": "4273ad53-13bf-49f0-827b-9988820ada28",
+      "name": "Unauthorized",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f030f14c-51e1-43d4-818b-42dbf47ddda7",
+                    "leftValue": "={{ $json.body.action }}",
+                    "rightValue": "list",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "list"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "269a7977-1d31-439f-9bf6-d874b4169a72",
+                    "leftValue": "={{ $json.body.action }}",
+                    "rightValue": "create",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "create"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "7706197e-c7c9-495e-b919-1a0fb25d86f2",
+                    "leftValue": "={{ $json.body.action }}",
+                    "rightValue": "update",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "update"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "0db9fce1-1335-45d8-8e6b-991c1aff11f9",
+                    "leftValue": "={{ $json.body.action }}",
+                    "rightValue": "chat",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "chat"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "unknown"
+        }
+      },
+      "id": "641d598e-2abb-4d8c-a05c-c6fdfd5892ee",
+      "name": "By action",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        440,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "d24a2c4b-fcc3-43cc-8c29-110a67ecba1b",
+              "leftValue": "={{ ['Invoices','Leads','Products','Tasks'].includes($('Request').item.json.body.table) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "d554c361-681c-473b-a3fc-92fc69e7fb2c",
+      "name": "Table allowed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        700,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: { code: \"BAD_TABLE\", message: \"table not allowed\" } } }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "252cd3fd-77a1-4da8-bcba-76ba794e6358",
+      "name": "Bad table",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        940,
+        -520
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "appAhuMq2Sa6r3fb4",
+          "mode": "list",
+          "cachedResultName": "AI-ERP"
+        },
+        "table": {
+          "__rl": true,
+          "value": "={{ $('Request').item.json.body.table }}",
+          "mode": "id"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "429166f0-5bfb-49dd-8eaa-5b70f4edd83f",
+      "name": "List rows",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        940,
+        -360
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "",
+          "name": "Airtable PAT"
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "rows",
+        "options": {}
+      },
+      "id": "a8344261-1ce3-42e9-95d7-8b42a51c2770",
+      "name": "Collect",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1160,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, data: $json.rows.filter(r => r.id) } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "cc95f130-76ce-4e61-871e-62be665fd299",
+      "name": "List ok",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1380,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: { code: \"AIRTABLE_ERROR\", message: $json.error?.message || \"Airtable request failed\" } } }}",
+        "options": {
+          "responseCode": 500
+        }
+      },
+      "id": "081ac790-8078-438d-bb13-1c1cc8f5bbc4",
+      "name": "List failed",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1160,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "895e82d5-6172-474a-8f86-7400b0600b85",
+              "leftValue": "={{ ['Invoices','Leads','Products','Tasks'].includes($('Request').item.json.body.table) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "8fb7a5f6-3a6b-4cc6-86c1-4eb3db655615",
+      "name": "Create allowed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        700,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify($('Request').item.json.body.payload || {}) }}",
+        "options": {}
+      },
+      "id": "d6673b9d-5710-4108-9e3b-045a1d6da4d2",
+      "name": "Payload",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        940,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "appAhuMq2Sa6r3fb4",
+          "mode": "list",
+          "cachedResultName": "AI-ERP"
+        },
+        "table": {
+          "__rl": true,
+          "value": "={{ $('Request').item.json.body.table }}",
+          "mode": "id"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "ada2b95f-762a-47cb-84d8-d4afaa933417",
+      "name": "Create row",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1160,
+        -120
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "",
+          "name": "Airtable PAT"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, data: { id: $json.id } } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "cd8e7956-5a79-4b08-9cd4-d446bb67bafa",
+      "name": "Create ok",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1380,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: { code: \"AIRTABLE_ERROR\", message: $json.error?.message || \"Airtable request failed\" } } }}",
+        "options": {
+          "responseCode": 500
+        }
+      },
+      "id": "08af1dd1-8dd9-478f-a024-8ba35660a88f",
+      "name": "Create failed",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1380,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "8d7f320a-ed2a-4fc5-8ba8-4b3786738e30",
+              "leftValue": "={{ ['Invoices','Leads','Products','Tasks'].includes($('Request').item.json.body.table) && !!$('Request').item.json.body.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "0f2e0f4d-06f2-46cc-984f-848a2fb9b06d",
+      "name": "Update allowed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        700,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify(Object.assign({}, $('Request').item.json.body.payload || {}, { id: $('Request').item.json.body.id })) }}",
+        "options": {}
+      },
+      "id": "1fd7bfc4-6a89-46c6-b32f-ae23479c8c73",
+      "name": "Update payload",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        940,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "value": "appAhuMq2Sa6r3fb4",
+          "mode": "list",
+          "cachedResultName": "AI-ERP"
+        },
+        "table": {
+          "__rl": true,
+          "value": "={{ $('Request').item.json.body.table }}",
+          "mode": "id"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": []
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "fe8d7919-c2e1-41c6-9285-6f8ace565700",
+      "name": "Update row",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1160,
+        100
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "",
+          "name": "Airtable PAT"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, data: { id: $json.id } } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "ac3a264b-2d69-46f4-bb87-d6f7ec93b756",
+      "name": "Update ok",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1380,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: { code: \"AIRTABLE_ERROR\", message: $json.error?.message || \"Airtable request failed\" } } }}",
+        "options": {
+          "responseCode": 500
+        }
+      },
+      "id": "81cbfb2f-509c-40a1-8a6e-4473734888a3",
+      "name": "Update failed",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1380,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.payload?.message || $json.body.message }}",
+        "hasOutputParser": false,
+        "options": {
+          "systemMessage": "אתה העוזר של בעל העסק \"איי.איי אלקטרוניקה\" בתוך ממשק הניהול.\nיש לך כלים לקריאה בלבד מהטבלאות Invoices, Leads, Products, Tasks. אל תמציא נתונים; אם אין מידע, אמור זאת.\nענה בשפה שבה פנו אליך, קצר וברור. סכומים בש\"ח."
+        }
+      },
+      "id": "4c1aca43-3a02-4f0d-b095-85ad5a812bad",
+      "name": "App chat agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        700,
+        340
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "861128fc-8119-46b4-9a38-f268e0d999de",
+      "name": "OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        560,
+        560
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "dashboard",
+        "contextWindowLength": 10
+      },
+      "id": "33bd632d-d4e4-40bb-a632-e6d3d872e407",
+      "name": "Chat memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        680,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "appAhuMq2Sa6r3fb4",
+          "mode": "list",
+          "cachedResultName": "AI-ERP"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl3DWCbD7RrEPPPk",
+          "mode": "list",
+          "cachedResultName": "Invoices"
+        },
+        "returnAll": false,
+        "limit": 100,
+        "options": {},
+        "descriptionType": "manual",
+        "toolDescription": "Read rows from the Invoices table"
+      },
+      "id": "f9ebb234-adcb-42cb-8a5a-6e196a96867f",
+      "name": "Invoices",
+      "type": "n8n-nodes-base.airtableTool",
+      "typeVersion": 2.1,
+      "position": [
+        800,
+        560
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "",
+          "name": "Airtable PAT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "appAhuMq2Sa6r3fb4",
+          "mode": "list",
+          "cachedResultName": "AI-ERP"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl7n9H2luNsN38DO",
+          "mode": "list",
+          "cachedResultName": "Leads"
+        },
+        "returnAll": false,
+        "limit": 100,
+        "options": {},
+        "descriptionType": "manual",
+        "toolDescription": "Read rows from the Leads table"
+      },
+      "id": "be08c127-eb71-4e35-a6d6-5400ea651e70",
+      "name": "Leads",
+      "type": "n8n-nodes-base.airtableTool",
+      "typeVersion": 2.1,
+      "position": [
+        920,
+        560
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "",
+          "name": "Airtable PAT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "appAhuMq2Sa6r3fb4",
+          "mode": "list",
+          "cachedResultName": "AI-ERP"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblDyeC56Hy462TXo",
+          "mode": "list",
+          "cachedResultName": "Products"
+        },
+        "returnAll": false,
+        "limit": 100,
+        "options": {},
+        "descriptionType": "manual",
+        "toolDescription": "Read rows from the Products table"
+      },
+      "id": "b6baf624-b58d-4a68-bc38-f97276c7bdfc",
+      "name": "Products",
+      "type": "n8n-nodes-base.airtableTool",
+      "typeVersion": 2.1,
+      "position": [
+        1040,
+        560
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "",
+          "name": "Airtable PAT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "appAhuMq2Sa6r3fb4",
+          "mode": "list",
+          "cachedResultName": "AI-ERP"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblYitRDHMIcY9eC6",
+          "mode": "list",
+          "cachedResultName": "Tasks"
+        },
+        "returnAll": false,
+        "limit": 100,
+        "options": {},
+        "descriptionType": "manual",
+        "toolDescription": "Read rows from the Tasks table"
+      },
+      "id": "029ae79d-8fd2-4aba-aa73-6e62041b3557",
+      "name": "Tasks",
+      "type": "n8n-nodes-base.airtableTool",
+      "typeVersion": 2.1,
+      "position": [
+        1160,
+        560
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "",
+          "name": "Airtable PAT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, data: { reply: $json.output } } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "c26de6b1-8123-45b7-8a3f-705c9e468e59",
+      "name": "Chat ok",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1000,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: { code: \"AGENT_ERROR\", message: \"temporary problem\" } } }}",
+        "options": {
+          "responseCode": 500
+        }
+      },
+      "id": "adccb3b4-44a6-4b09-b660-93d76396bf11",
+      "name": "Chat failed",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1000,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: { code: \"UNKNOWN_ACTION\", message: \"unknown action\" } } }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "5b0f2424-45a8-4210-a31e-9315a692daf0",
+      "name": "Unknown action",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        700,
+        560
+      ]
+    }
+  ],
+  "connections": {
+    "Request": {
+      "main": [
+        [
+          {
+            "node": "Key ok?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Key ok?": {
+      "main": [
+        [
+          {
+            "node": "By action",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Unauthorized",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "By action": {
+      "main": [
+        [
+          {
+            "node": "Table allowed?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create allowed?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update allowed?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "App chat agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Unknown action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Table allowed?": {
+      "main": [
+        [
+          {
+            "node": "List rows",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Bad table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect": {
+      "main": [
+        [
+          {
+            "node": "List ok",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create allowed?": {
+      "main": [
+        [
+          {
+            "node": "Payload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Bad table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Payload": {
+      "main": [
+        [
+          {
+            "node": "Create row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update allowed?": {
+      "main": [
+        [
+          {
+            "node": "Update payload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Bad table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update payload": {
+      "main": [
+        [
+          {
+            "node": "Update row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "App chat agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "App chat agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Invoices": {
+      "ai_tool": [
+        [
+          {
+            "node": "App chat agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leads": {
+      "ai_tool": [
+        [
+          {
+            "node": "App chat agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Products": {
+      "ai_tool": [
+        [
+          {
+            "node": "App chat agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tasks": {
+      "ai_tool": [
+        [
+          {
+            "node": "App chat agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List rows": {
+      "main": [
+        [
+          {
+            "node": "Collect",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "List failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create row": {
+      "main": [
+        [
+          {
+            "node": "Create ok",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row": {
+      "main": [
+        [
+          {
+            "node": "Update ok",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "App chat agent": {
+      "main": [
+        [
+          {
+            "node": "Chat ok",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Chat failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "tEn3mRZRatiD94Rh"
+  },
+  "pinData": {},
+  "active": false
+}

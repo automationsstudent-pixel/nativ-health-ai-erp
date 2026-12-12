@@ -1,0 +1,209 @@
+{
+  "name": "WF6 - Policies to vector store",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## WF6 - Policies (FAQ) -> Qdrant (manual)\nDownloads ai-electronics-faq.md from your Drive and loads it into the Qdrant collection 'policies'.\nBefore re-running, delete the 'policies' collection in the Qdrant dashboard so chunks don't duplicate.\nRun WF6 and WF7 once after setup; Qdrant keeps them after restarts.",
+        "width": 420,
+        "height": 260
+      },
+      "id": "1bdd4aa9-025d-43c4-a33a-eb46f979b110",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        -320
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "6299c41e-d70c-4c0d-a057-084fe42134d2",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "1G-zBqLhH8C9kpAk7ZV1nMAOJdYz08S08",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "3ac7e9ec-3912-49ff-aa94-c6bc6e7f7715",
+      "name": "Download FAQ",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        220,
+        0
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "policies",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "68b94ef9-51bc-4d8c-a7bf-0a29aa6fc92c",
+      "name": "Insert into policies",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.1,
+      "position": [
+        460,
+        0
+      ],
+      "credentials": {
+        "qdrantApi": {
+          "id": "",
+          "name": "Qdrant Cloud"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {}
+      },
+      "id": "0f9284b7-a235-40bc-ab53-62db490c17ee",
+      "name": "Embeddings",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        400,
+        220
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "source",
+                "value": "faq"
+              },
+              {
+                "name": "jurisdiction",
+                "value": "IL"
+              }
+            ]
+          }
+        },
+        "textSplittingMode": "custom"
+      },
+      "id": "1dca2887-1dfd-4f32-b6f9-76ca1477e8b6",
+      "name": "Load FAQ",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        560,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "chunkSize": 1200,
+        "chunkOverlap": 100,
+        "options": {
+          "splitCode": "markdown"
+        }
+      },
+      "id": "07e41543-6052-4c20-9c38-8dbfa29d106f",
+      "name": "Split by questions",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        640,
+        400
+      ]
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Download FAQ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download FAQ": {
+      "main": [
+        [
+          {
+            "node": "Insert into policies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Insert into policies",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load FAQ": {
+      "ai_document": [
+        [
+          {
+            "node": "Insert into policies",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split by questions": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Load FAQ",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "tEn3mRZRatiD94Rh"
+  },
+  "pinData": {},
+  "active": false
+}

@@ -1,0 +1,230 @@
+{
+  "name": "WF7 - Products to vector store",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## WF7 - Products -> Qdrant (manual)\nReads all Products from Airtable, turns each into one line of text, loads them into the Qdrant collection 'products'.\nDelete the 'products' collection in Qdrant before re-running.",
+        "width": 420,
+        "height": 260
+      },
+      "id": "7f782103-afd9-45d2-ba5e-8a59d432fe37",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        -300
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "0b150549-3678-4be9-b890-fbd13d9e3c47",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "appAhuMq2Sa6r3fb4",
+          "mode": "list",
+          "cachedResultName": "AI-ERP"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblDyeC56Hy462TXo",
+          "mode": "list",
+          "cachedResultName": "Products"
+        },
+        "options": {},
+        "returnAll": true
+      },
+      "id": "892efbd4-c1a5-4931-99c3-c499ed2d40f8",
+      "name": "All products",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        220,
+        0
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "",
+          "name": "Airtable PAT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "63ace2d2-9336-47e2-88b1-bd845153c835",
+              "name": "text",
+              "value": "=מוצר: {{ $json.Name }} | קטגוריה: {{ $json.Category }} | מחיר: {{ $json.Price }} ₪ כולל מע\"מ | במלאי: {{ $json.InStock ? 'כן' : 'לא' }} | {{ $json.Description }}",
+              "type": "string"
+            },
+            {
+              "id": "f4ed9964-5033-4e10-816c-f51631d27fa2",
+              "name": "name",
+              "value": "={{ $json.Name }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "64f3549c-1095-4674-8ce8-6f013870ef6a",
+      "name": "Product text",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "products",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "f52d7fd3-0771-4a8c-869c-46e226b91dd8",
+      "name": "Insert into products",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        0
+      ],
+      "credentials": {
+        "qdrantApi": {
+          "id": "",
+          "name": "Qdrant Cloud"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {}
+      },
+      "id": "480a1d0c-8556-458c-b849-45a19da1dca6",
+      "name": "Embeddings",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        620,
+        220
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.text }}",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "source",
+                "value": "product"
+              },
+              {
+                "name": "name",
+                "value": "={{ $json.name }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "001b028b-ee8a-4c83-aa2f-6a12c3474ecc",
+      "name": "Load product",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        780,
+        220
+      ]
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "All products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "All products": {
+      "main": [
+        [
+          {
+            "node": "Product text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Product text": {
+      "main": [
+        [
+          {
+            "node": "Insert into products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Insert into products",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load product": {
+      "ai_document": [
+        [
+          {
+            "node": "Insert into products",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "tEn3mRZRatiD94Rh"
+  },
+  "pinData": {},
+  "active": false
+}

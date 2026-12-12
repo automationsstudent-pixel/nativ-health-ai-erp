@@ -1,0 +1,95 @@
+# AI-ERP on n8n: course final project
+
+Final project for the John Bryce **AI & Automations** course (53500).
+An AI-powered mini ERP for **AI Electronics** (איי.איי אלקטרוניקה), the fictional Israeli electronics store from the course brief.
+Airtable is the database, n8n Cloud runs the automations, three AI agents talk to the owner, customers and leads, and a single-file admin app manages everything through one webhook.
+
+> The repository is named `nativ-health-ai-erp` because the next version (Nativ Health) extends the same engine to a bilingual, multi-market home-health importer. This release (`v1.0-course`) is the graded course core.
+
+## Screenshots
+
+_Screenshots of the workflows, the Airtable base, the bots and the app go in [`docs/screenshots/`](docs/screenshots/)._
+
+| | |
+|---|---|
+| Workflows list | `docs/screenshots/workflows.png` |
+| Admin app | `docs/screenshots/app.png` |
+| Customer service bot | `docs/screenshots/bot-customer.png` |
+| Manager bot | `docs/screenshots/bot-manager.png` |
+| Invoice in Drive | `docs/screenshots/invoice.png` |
+
+## Architecture
+
+```
+            dashboard.html (admin app)
+                    │  POST {action, table, id, payload, key}
+                    ▼
+ Telegram #1 ──► WF9 Manager agent        WF13 App API ──► Airtable (Invoices, Leads, Products, Tasks)
+ Telegram #2 ──► WF5 Customer service RAG ──► Qdrant (policies, products) ◄── WF6 FAQ, WF7 Products
+ Gmail      ◄──► WF4a cold email / WF4b replies (Sales agent)
+ Airtable new invoice ─► WF1 validate + VAT ─► queue ─► WF8 numbered HTML invoice ─► Google Drive
+ Airtable new lead    ─► WF3 validate + de-duplicate ─► WF4a
+ Any crash ─► WF-ERR error workflow ─► Telegram alert + Airtable task
+```
+
+## Workflows (`workflows/`)
+
+| File | Trigger | What it does | Error handling |
+|---|---|---|---|
+| WF1 - Validate invoice | Airtable: new row in Invoices | Checks Amount > 0 and CustomerId, computes VAT 18% and Total, sets `Validated` (enters the queue) | Invalid row → `Status=Error` + `ErrorNote` |
+| WF3 - Lead intake and dedupe | Airtable: new row in Leads | Loops leads one by one, validates the email, finds the same email in another row (case-insensitive) | `Invalid` / `Duplicate` / `New` |
+| WF4a - Sales cold email | Every 3 hours | Takes ONE `New` lead, Sales agent writes a Hebrew email with up to 2 real catalog products, Gmail sends it, lead → `Contacted` | Gmail retries 3×, then `Status=Error` + `ErrorNote` |
+| WF4b - Sales check replies | Every 30 minutes | Looks for replies from `Contacted` leads, agent classifies `Interested` / `Not Interested` / `Question` and answers politely | Gmail retries 3× |
+| WF5 - Customer service bot | Telegram #2 | RAG agent over Qdrant (`policies` = lecturer FAQ, `products`), memory per chat, answers in the customer's language | Handoff to a human (keyword or `[HANDOFF]`) → Airtable task + owner alert; agent failure → polite fallback |
+| WF6 - Policies to vector store | Manual | Loads `docs/ai-electronics-faq.md` into Qdrant collection `policies` | |
+| WF7 - Products to vector store | Manual | Loads every Airtable product into Qdrant collection `products` | |
+| WF8 - Issue invoice to Drive | Every 5 minutes | Takes ONE `Validated` invoice (queue, so numbers never collide), gives it the next running number, renders the Hebrew RTL template, uploads to Google Drive, saves the link, `Status=Issued` | Drive retries 3×, then `Status=Error` + `ErrorNote` |
+| WF9 - Manager bot | Telegram #1 | Owner-only. Summarizes the last 100 invoices by status, agent answers revenue / unpaid questions in Hebrew | Non-owner chat → "no access" |
+| WF13 - App API | Webhook `POST /webhook/erp` | Backend of the admin app: `list`, `create`, `update`, `chat` | Bad key → 401, bad table → 400, unknown action → 400, Airtable/agent failure → 500 JSON |
+| WF-ERR - Error handler | Error Trigger | Error workflow of every other workflow: Telegram alert to the owner + task in Airtable | Telegram failure doesn't stop the task |
+
+## The three agents
+
+1. **Manager agent** (WF9, Telegram #1): answers the owner about revenue, unpaid invoices and status counts from pre-computed numbers, so it can't invent figures.
+2. **Customer service agent** (WF5, Telegram #2): RAG over the lecturer's FAQ and the product catalog, with clear handoff rules (over ₪5,000, safety issues, legal threats, asked twice, no sure answer).
+3. **Sales agent** (WF4a/WF4b, Gmail): writes the first email to new leads and classifies their replies.
+
+## Airtable
+
+Base `AI-ERP`, field names exactly as in the brief, plus `ErrorNote` on Invoices and Leads.
+
+| Table | Fields |
+|---|---|
+| Invoices | InvoiceNumber, CustomerId, Amount, VatAmount, Total, Status (`Validated` → `Issued` / `Error`), PdfUrl, Created, ErrorNote |
+| Leads | Name, Email, Company, Status (`New`, `Invalid`, `Duplicate`, `Contacted`, `Interested`, `Not Interested`, `Question`, `Error`), Created, ErrorNote |
+| Products | Name, Category, Price (₪ incl. VAT), Description, InStock |
+| Tasks | Title, Status (`Open`) |
+
+## Admin app (`dashboard.html`)
+
+A single HTML file, no build step. Open it in a browser, click the settings button and paste the WF13 production URL and the key. It never holds the Airtable token: every read and write goes through WF13.
+
+API contract: request `{ action, table?, id?, payload?, locale?, key }`, response `{ ok, data?, error?: { code, message } }`. Chat replies come back in `data.reply`.
+
+## Folders
+
+- `workflows/` n8n exports (import with *Workflow → Import from File*)
+- `templates/invoice.html` Hebrew RTL invoice template used by WF8
+- `docs/ai-electronics-faq.md` RAG source (the lecturer's FAQ) loaded by WF6
+- `data/TaxRules.csv` tax rates per jurisdiction for the next version (not wired in v1)
+- `dashboard.html` admin app
+
+## Setup
+
+1. Create the Airtable base with the four tables above and a Personal Access Token (`data.records:read`, `data.records:write`, `schema.bases:read`).
+2. In n8n create credentials: Airtable PAT, OpenAI, Qdrant, Telegram (two bots), Gmail OAuth2, Google Drive OAuth2.
+3. Import the JSON files, pick your base and credentials in each red node.
+4. Replace the placeholders: `123456789` = owner's Telegram chat id (WF-ERR, WF5, WF9), `CHANGE_ME_KEY` = your app key (WF13). WF8 uploads to the Drive root unless you pick a folder.
+5. In every workflow set *Settings → Error Workflow* to **WF-ERR - Error handler**.
+6. Run WF7 and WF6 once to fill Qdrant, then activate WF1, WF3, WF5, WF8, WF9, WF13 (and WF4a/WF4b when you're ready to send real emails).
+
+Never commit real chat ids, keys or tokens: export, then put the placeholders back.
+
+## Tech
+
+n8n Cloud · Airtable · Qdrant Cloud · OpenAI (gpt-4o-mini, text-embedding-3-small) · Telegram · Gmail · Google Drive

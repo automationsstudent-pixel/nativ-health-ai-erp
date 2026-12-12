@@ -1,0 +1,148 @@
+{
+  "name": "WF-ERR - Error handler",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## WF-ERR - Global error workflow\nCatches any crash in any workflow (Settings -> Error Workflow = WF-ERR).\nSends the owner a Telegram alert and opens a Task in Airtable.\nNeeds: Telegram (manager bot), Airtable PAT. Replace OWNER chat id.",
+        "width": 420,
+        "height": 260
+      },
+      "id": "0ca86805-d9d1-42a8-9b57-c0f6608df733",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -400,
+        -200
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "39b1825b-f377-4431-b766-5a3491e440cc",
+      "name": "Crash in workflow",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "123456789",
+        "text": "=⚠️ {{ $json.workflow.name }} נכשל\nצומת: {{ $json.execution.lastNodeExecuted }}\nשגיאה: {{ $json.execution.error.message }}\n{{ $json.execution.url }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "96002188-264b-4999-86c5-2637a8d8eaed",
+      "name": "Alert owner",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram - Manager bot"
+        }
+      },
+      "retryOnFail": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "appAhuMq2Sa6r3fb4",
+          "mode": "list",
+          "cachedResultName": "AI-ERP"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblYitRDHMIcY9eC6",
+          "mode": "list",
+          "cachedResultName": "Tasks"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Title": "=תקלה ב-{{ $('Crash in workflow').item.json.workflow.name }}: {{ $('Crash in workflow').item.json.execution.error.message }}",
+            "Status": "Open"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Title",
+              "displayName": "Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ffa30f49-0c96-4dc7-bf31-474884c13544",
+      "name": "Open task",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        0
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "",
+          "name": "Airtable PAT"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Crash in workflow": {
+      "main": [
+        [
+          {
+            "node": "Alert owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert owner": {
+      "main": [
+        [
+          {
+            "node": "Open task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}

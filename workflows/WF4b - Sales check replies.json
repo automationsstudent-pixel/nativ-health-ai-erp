@@ -1,0 +1,427 @@
+{
+  "name": "WF4b - Sales check replies",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## WF4b - Sales agent: check replies\nEvery 30 minutes: for each lead with Status=Contacted, looks in Gmail for a reply from that address (last 7 days).\nAgent classifies: Interested / Not Interested / Question -> updates Status (so the lead isn't handled twice).\nAnswers politely unless Not Interested.",
+        "width": 420,
+        "height": 260
+      },
+      "id": "a504d451-900d-4bd8-bfa6-2aad4fc9c422",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 30
+            }
+          ]
+        }
+      },
+      "id": "db12d505-b0a4-4d73-bae9-f58ed27dc336",
+      "name": "Every 30 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "appAhuMq2Sa6r3fb4",
+          "mode": "list",
+          "cachedResultName": "AI-ERP"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl7n9H2luNsN38DO",
+          "mode": "list",
+          "cachedResultName": "Leads"
+        },
+        "options": {},
+        "filterByFormula": "{Status} = 'Contacted'",
+        "returnAll": true
+      },
+      "id": "1649234f-b496-42bc-b4a4-781f76aff6ac",
+      "name": "Contacted leads",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        220,
+        0
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "",
+          "name": "Airtable PAT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 1,
+        "simple": true,
+        "filters": {
+          "q": "=from:{{ $json.Email }} in:inbox newer_than:7d"
+        }
+      },
+      "id": "8ffb3612-4cdf-4210-bb1b-80ceafdc16a4",
+      "name": "Reply from lead",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "d0b0564f-24fe-4684-ade8-aab80b04ec31",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "94fe5841-7b14-4992-876d-1df0696e961f",
+      "name": "Got a reply?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=התשובה של הליד:\n{{ $json.snippet }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "קיבלת תשובה של ליד למייל מכירות של איי.איי אלקטרוניקה. סווג אותה לאחת מהאפשרויות:\nInterested - רוצה להתקדם, לקבל הצעה או לדבר.\nNot Interested - מסרב או מבקש להסיר אותו.\nQuestion - שואל שאלה בלי החלטה.\nאם הסטטוס אינו Not Interested, כתוב תשובה קצרה ומנומסת בעברית, בלי להבטיח מחירים או הנחות. חתום: צוות המכירות, איי.איי אלקטרוניקה.\nהחזר רק JSON: { \"status\": \"...\", \"reply\": \"...\" }"
+        }
+      },
+      "id": "4ffcb466-408a-4aec-8464-bd7c0228167b",
+      "name": "Classify reply",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        880,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "b251f51a-9aa0-4b0b-b1fc-0133e2d9427e",
+      "name": "OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        800,
+        200
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"status\": \"Interested\",\n  \"reply\": \"תודה על התשובה ...\"\n}"
+      },
+      "id": "1c972dd1-706b-4ebf-b6db-dc5460cc417b",
+      "name": "Reply format",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        960,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "value": "appAhuMq2Sa6r3fb4",
+          "mode": "list",
+          "cachedResultName": "AI-ERP"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl7n9H2luNsN38DO",
+          "mode": "list",
+          "cachedResultName": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('Contacted leads').item.json.id }}",
+            "Status": "={{ $json.output.status }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "53bca7d5-fa4b-43a0-a500-41343b89c411",
+      "name": "Update status",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1120,
+        -40
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "",
+          "name": "Airtable PAT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "929e1f73-070d-4254-82b8-21a0da354417",
+              "leftValue": "={{ $('Classify reply').item.json.output.status }}",
+              "rightValue": "Not Interested",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "3ae60e6b-2774-474f-a669-582864775b2b",
+      "name": "Answer them?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1340,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('Reply from lead').item.json.id }}",
+        "emailType": "text",
+        "message": "={{ $('Classify reply').item.json.output.reply }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "29fea2ca-55df-47eb-b817-47e00b1e9903",
+      "name": "Reply",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1560,
+        -80
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3
+    }
+  ],
+  "connections": {
+    "Every 30 minutes": {
+      "main": [
+        [
+          {
+            "node": "Contacted leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contacted leads": {
+      "main": [
+        [
+          {
+            "node": "Reply from lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply from lead": {
+      "main": [
+        [
+          {
+            "node": "Got a reply?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Got a reply?": {
+      "main": [
+        [
+          {
+            "node": "Classify reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Classify reply": {
+      "main": [
+        [
+          {
+            "node": "Update status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update status": {
+      "main": [
+        [
+          {
+            "node": "Answer them?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer them?": {
+      "main": [
+        [
+          {
+            "node": "Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "OpenAI": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Classify reply",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply format": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Classify reply",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "tEn3mRZRatiD94Rh"
+  },
+  "pinData": {},
+  "active": false
+}

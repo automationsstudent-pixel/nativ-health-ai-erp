@@ -1,0 +1,488 @@
+{
+  "name": "WF4a - Sales cold email",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## WF4a - Sales agent: cold email\nEvery 3 hours, takes ONE lead with Status=New (so a mistake can't send dozens of emails).\nThe agent only WRITES the email (subject+body); a normal Gmail node sends it to the lead's address.\nSent -> Contacted. Gmail failed (3 retries) -> Status=Error (error handling).",
+        "width": 420,
+        "height": 260
+      },
+      "id": "27e07b2f-f039-4e54-9eb2-008fc552f409",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 3
+            }
+          ]
+        }
+      },
+      "id": "3879cb94-7666-43b8-8ea3-c28213bf8527",
+      "name": "Every 3 hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "appAhuMq2Sa6r3fb4",
+          "mode": "list",
+          "cachedResultName": "AI-ERP"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl7n9H2luNsN38DO",
+          "mode": "list",
+          "cachedResultName": "Leads"
+        },
+        "options": {},
+        "filterByFormula": "{Status} = 'New'",
+        "returnAll": false,
+        "limit": 1,
+        "sort": {
+          "property": [
+            {
+              "field": "Created",
+              "direction": "asc"
+            }
+          ]
+        }
+      },
+      "id": "f2e23b7c-88c3-4cf2-9a80-b58a0db21980",
+      "name": "One new lead",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        220,
+        0
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "",
+          "name": "Airtable PAT"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "de02b174-a0ea-49f7-ae7c-9a0e53172e34",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "40bd97da-6f57-409f-9702-e1dc748cfe61",
+      "name": "Found a lead?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=שם: {{ $json.Name }}\nחברה: {{ $json.Company }}\nמייל: {{ $json.Email }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "אתה איש מכירות של \"איי.איי אלקטרוניקה\", חנות אלקטרוניקה בישראל שמוכרת ללקוחות פרטיים ולעסקים.\nכתוב מייל פנייה ראשון וקצר לליד.\nאפשר לבדוק בכלי Products מה יש בקטלוג ולהזכיר עד 2 מוצרים רלוונטיים עם מחיר. אל תמציא מוצרים או מחירים.\nלעסקים מותר להזכיר: מחירים לפני מע\"מ, הנחות כמות, חשבונית מס על שם החברה, ותנאי שוטף+30 ללקוחות מאושרים.\nהמייל בעברית, עד 120 מילים, עם קריאה לפעולה אחת: להשיב למייל. בלי קישורים.\nחתימה: צוות המכירות, איי.איי אלקטרוניקה, sales@ai-electronics.co.il, 03-555-1234.\nהחזר רק JSON: { \"subject\": \"...\", \"body\": \"...\" }"
+        }
+      },
+      "id": "e177ecb6-5d40-4a0e-8a7a-bebeb66b2ad2",
+      "name": "Sales agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        680,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "cce6d375-28ea-47e9-aebe-7cac60193295",
+      "name": "OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        560,
+        200
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "appAhuMq2Sa6r3fb4",
+          "mode": "list",
+          "cachedResultName": "AI-ERP"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblDyeC56Hy462TXo",
+          "mode": "list",
+          "cachedResultName": "Products"
+        },
+        "returnAll": false,
+        "limit": 50,
+        "options": {},
+        "descriptionType": "manual",
+        "toolDescription": "Product catalog: Name, Category, Price (ILS incl. VAT), Description, InStock"
+      },
+      "id": "de5b3189-3027-4e1c-bf82-f9a084645ec7",
+      "name": "Products",
+      "type": "n8n-nodes-base.airtableTool",
+      "typeVersion": 2.1,
+      "position": [
+        720,
+        200
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "",
+          "name": "Airtable PAT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"subject\": \"הצעה מאיי.איי אלקטרוניקה\",\n  \"body\": \"שלום ...\"\n}"
+      },
+      "id": "4dd72302-7509-43dd-9095-3bc6cd949c28",
+      "name": "Email format",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        880,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('One new lead').item.json.Email }}",
+        "subject": "={{ $json.output.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.output.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "ae024f25-2c2e-4c59-a9fd-f24e7b821e18",
+      "name": "Send email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1040,
+        -40
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "value": "appAhuMq2Sa6r3fb4",
+          "mode": "list",
+          "cachedResultName": "AI-ERP"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl7n9H2luNsN38DO",
+          "mode": "list",
+          "cachedResultName": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('One new lead').item.json.id }}",
+            "Status": "Contacted"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "dc6e68d0-f71d-4423-a7ff-100aaa83df40",
+      "name": "Mark contacted",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1280,
+        -140
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "",
+          "name": "Airtable PAT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "value": "appAhuMq2Sa6r3fb4",
+          "mode": "list",
+          "cachedResultName": "AI-ERP"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl7n9H2luNsN38DO",
+          "mode": "list",
+          "cachedResultName": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('One new lead').item.json.id }}",
+            "Status": "Error",
+            "ErrorNote": "=שליחת מייל נכשלה: {{ $json.error?.message || '' }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ErrorNote",
+              "displayName": "ErrorNote",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "08b79c04-2001-4460-9d21-e8f32eaf032e",
+      "name": "Mark error",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1280,
+        60
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "",
+          "name": "Airtable PAT"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every 3 hours": {
+      "main": [
+        [
+          {
+            "node": "One new lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One new lead": {
+      "main": [
+        [
+          {
+            "node": "Found a lead?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Found a lead?": {
+      "main": [
+        [
+          {
+            "node": "Sales agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Sales agent": {
+      "main": [
+        [
+          {
+            "node": "Send email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Sales agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Products": {
+      "ai_tool": [
+        [
+          {
+            "node": "Sales agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email format": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Sales agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send email": {
+      "main": [
+        [
+          {
+            "node": "Mark contacted",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "tEn3mRZRatiD94Rh"
+  },
+  "pinData": {},
+  "active": false
+}

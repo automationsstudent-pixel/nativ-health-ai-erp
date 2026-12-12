@@ -1,0 +1,519 @@
+{
+  "name": "WF8 - Issue invoice to Drive",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## WF8 - Issue invoice document -> Google Drive\nEvery 5 minutes takes ONE Validated invoice (the queue), gives it the next running number,\nbuilds the Hebrew RTL HTML (template in node 'Build HTML'), uploads to Drive, saves the link in PdfUrl.\nUpload failure: 3 retries, then Status=Error (error handling #2).\nNeeds: Airtable PAT, Google Drive, a Drive folder 'ERP Invoices'.",
+        "width": 460,
+        "height": 280
+      },
+      "id": "b73688f1-6621-4c4f-b46a-2bd4d8301d0d",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "id": "e9168aa3-c462-4e21-a16f-99d846a7a2b4",
+      "name": "Every 5 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "appAhuMq2Sa6r3fb4",
+          "mode": "list",
+          "cachedResultName": "AI-ERP"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl3DWCbD7RrEPPPk",
+          "mode": "list",
+          "cachedResultName": "Invoices"
+        },
+        "filterByFormula": "{Status} = 'Validated'",
+        "returnAll": false,
+        "limit": 1,
+        "options": {},
+        "sort": {
+          "property": [
+            {
+              "field": "Created",
+              "direction": "asc"
+            }
+          ]
+        }
+      },
+      "id": "7eaf70d8-4e71-4ab6-b3a6-a9635974ef00",
+      "name": "Next in queue",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        220,
+        0
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "",
+          "name": "Airtable PAT"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "01bfabc3-ee0f-4dc8-9b8a-a1c19cc008df",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "1e903baf-e5bb-4401-aeac-c4131da5f843",
+      "name": "Anything to issue?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "appAhuMq2Sa6r3fb4",
+          "mode": "list",
+          "cachedResultName": "AI-ERP"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl3DWCbD7RrEPPPk",
+          "mode": "list",
+          "cachedResultName": "Invoices"
+        },
+        "filterByFormula": "{InvoiceNumber} != ''",
+        "returnAll": false,
+        "limit": 1,
+        "options": {
+          "fields": [
+            "InvoiceNumber"
+          ]
+        },
+        "sort": {
+          "property": [
+            {
+              "field": "InvoiceNumber",
+              "direction": "desc"
+            }
+          ]
+        }
+      },
+      "id": "9185fc80-7228-4927-bced-559e5925c49a",
+      "name": "Last number",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        660,
+        -100
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "",
+          "name": "Airtable PAT"
+        }
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cad0e081-3f7c-41cb-ab77-6895aab89267",
+              "name": "recordId",
+              "value": "={{ $('Next in queue').item.json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "4ba5ca94-1693-4668-bffe-67b5f92e79c7",
+              "name": "invoiceNumber",
+              "value": "={{ (Number($json.InvoiceNumber) || 1000) + 1 }}",
+              "type": "number"
+            },
+            {
+              "id": "690d3c23-007b-410f-a328-bc019f7b5e66",
+              "name": "fileName",
+              "value": "=invoice-{{ (Number($json.InvoiceNumber) || 1000) + 1 }}.html",
+              "type": "string"
+            },
+            {
+              "id": "eb66cb0c-bfce-4140-923f-f407535134b0",
+              "name": "html",
+              "value": "=<!DOCTYPE html>\n<html lang=\"he\" dir=\"rtl\"><head><meta charset=\"utf-8\"><title>חשבונית מס {{ (Number($json.InvoiceNumber) || 1000) + 1 }}</title>\n<style>body{font-family:Arial,sans-serif;max-width:760px;margin:24px auto;color:#222}h1{margin:0}table{width:100%;border-collapse:collapse;margin-top:16px}td,th{border:1px solid #ccc;padding:8px;text-align:right}.tot td{font-weight:bold}.muted{color:#666;font-size:13px}</style></head>\n<body>\n<h1>איי.איי אלקטרוניקה בע\"מ</h1>\n<div class=\"muted\">עוסק מורשה / ח.פ 515-678-923 · רחוב הברזל 30, תל אביב · 03-555-1234 · billing@ai-electronics.co.il</div>\n<h2>חשבונית מס מספר {{ (Number($json.InvoiceNumber) || 1000) + 1 }} (מקור)</h2>\n<p>תאריך: {{ $now.setZone('Asia/Jerusalem').toFormat('dd/MM/yyyy') }}<br>לכבוד: לקוח {{ $('Next in queue').item.json.CustomerId }}</p>\n<table>\n<tr><th>תיאור</th><th>סכום (₪)</th></tr>\n<tr><td>סכום לפני מע\"מ</td><td>{{ Number($('Next in queue').item.json.Amount).toFixed(2) }}</td></tr>\n<tr><td>מע\"מ 18%</td><td>{{ Number($('Next in queue').item.json.VatAmount).toFixed(2) }}</td></tr>\n<tr class=\"tot\"><td>סה\"כ לתשלום</td><td>{{ Number($('Next in queue').item.json.Total).toFixed(2) }}</td></tr>\n</table>\n<p class=\"muted\">מסמך ממוחשב שהופק אוטומטית במערכת AI-ERP.</p>\n</body></html>\n",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "568318ec-4945-47c0-a138-310c83f70a94",
+      "name": "Build HTML",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "html",
+        "options": {
+          "fileName": "={{ $json.fileName }}",
+          "encoding": "utf8"
+        }
+      },
+      "id": "231f696d-f2ef-42bd-9c04-3a3c40efe6c7",
+      "name": "Convert to File",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "name": "={{ $('Build HTML').item.json.fileName }}",
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "root",
+          "mode": "list",
+          "cachedResultName": "/ (Root folder)"
+        },
+        "options": {}
+      },
+      "id": "da243c52-5258-45f1-869b-2fefe4532148",
+      "name": "Upload to Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1320,
+        -100
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "value": "appAhuMq2Sa6r3fb4",
+          "mode": "list",
+          "cachedResultName": "AI-ERP"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl3DWCbD7RrEPPPk",
+          "mode": "list",
+          "cachedResultName": "Invoices"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('Build HTML').item.json.recordId }}",
+            "InvoiceNumber": "={{ $('Build HTML').item.json.invoiceNumber }}",
+            "PdfUrl": "={{ $json.webViewLink || ('https://drive.google.com/file/d/' + $json.id + '/view') }}",
+            "Status": "Issued"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "InvoiceNumber",
+              "displayName": "InvoiceNumber",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "PdfUrl",
+              "displayName": "PdfUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "737983fc-ae25-41c8-9460-ef71ec06a6aa",
+      "name": "Save link",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1560,
+        -200
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "",
+          "name": "Airtable PAT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "value": "appAhuMq2Sa6r3fb4",
+          "mode": "list",
+          "cachedResultName": "AI-ERP"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl3DWCbD7RrEPPPk",
+          "mode": "list",
+          "cachedResultName": "Invoices"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('Build HTML').item.json.recordId }}",
+            "Status": "Error",
+            "ErrorNote": "=העלאה לדרייב נכשלה: {{ $json.error?.message || '' }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ErrorNote",
+              "displayName": "ErrorNote",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0a8c963f-c460-4be1-a397-2cfdd8ba3e88",
+      "name": "Upload failed",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1560,
+        0
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "",
+          "name": "Airtable PAT"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Next in queue": {
+      "main": [
+        [
+          {
+            "node": "Anything to issue?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything to issue?": {
+      "main": [
+        [
+          {
+            "node": "Last number",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Last number": {
+      "main": [
+        [
+          {
+            "node": "Build HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build HTML": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Upload to Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload to Drive": {
+      "main": [
+        [
+          {
+            "node": "Save link",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Upload failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 5 minutes": {
+      "main": [
+        [
+          {
+            "node": "Next in queue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "tEn3mRZRatiD94Rh"
+  },
+  "pinData": {},
+  "active": false
+}

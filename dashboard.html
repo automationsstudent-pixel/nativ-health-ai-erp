@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI-ERP · איי.איי אלקטרוניקה</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --muted:#6b7280; --line:#e5e7eb; --accent:#2563eb; --bad:#b91c1c; --ok:#15803d; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, "Segoe UI", Arial, sans-serif; background:var(--bg); color:var(--ink); }
+  header { display:flex; align-items:center; gap:16px; padding:12px 20px; background:var(--card); border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; }
+  nav button { background:none; border:none; padding:8px 12px; cursor:pointer; font-size:14px; color:var(--muted); border-radius:6px; }
+  nav button.active { background:#eef2ff; color:var(--accent); font-weight:600; }
+  main { display:grid; grid-template-columns: 1fr 340px; gap:16px; padding:16px 20px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  .kpis { display:grid; grid-template-columns: repeat(auto-fit, minmax(170px,1fr)); gap:12px; margin-bottom:16px; }
+  .kpi .label { color:var(--muted); font-size:13px; }
+  .kpi .value { font-size:26px; font-weight:700; margin-top:4px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:right; padding:8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  input, select, textarea { font:inherit; padding:7px 9px; border:1px solid var(--line); border-radius:6px; width:100%; }
+  button.btn { background:var(--accent); color:#fff; border:none; border-radius:6px; padding:8px 14px; cursor:pointer; font:inherit; }
+  button.btn.small { padding:4px 8px; font-size:12px; }
+  .row { display:flex; gap:8px; align-items:center; margin-bottom:12px; flex-wrap:wrap; }
+  .grid2 { display:grid; grid-template-columns: 1fr 1fr; gap:8px; }
+  .muted { color:var(--muted); font-size:13px; }
+  .err { color:var(--bad); font-size:13px; }
+  .okmsg { color:var(--ok); font-size:13px; }
+  #chatlog { height:360px; overflow:auto; border:1px solid var(--line); border-radius:8px; padding:8px; margin-bottom:8px; background:#fafafa; }
+  .msg { margin:6px 0; padding:8px 10px; border-radius:8px; max-width:90%; white-space:pre-wrap; }
+  .me { background:#e0e7ff; margin-inline-start:auto; }
+  .bot { background:#fff; border:1px solid var(--line); }
+  .pill { display:inline-block; padding:2px 8px; border-radius:999px; background:#f1f5f9; font-size:12px; }
+  dialog { border:1px solid var(--line); border-radius:10px; padding:20px; width:min(420px, 92vw); }
+</style>
+</head>
+<body>
+<header>
+  <h1>AI-ERP · איי.איי אלקטרוניקה</h1>
+  <nav id="nav"></nav>
+  <span style="flex:1"></span>
+  <button class="btn small" onclick="settings.showModal()">הגדרות חיבור</button>
+</header>
+
+<main>
+  <section>
+    <div id="view"></div>
+    <div id="status" class="muted" style="margin-top:8px"></div>
+  </section>
+  <aside class="card">
+    <h3 style="margin-top:0">צ'אט עם הסוכן</h3>
+    <div id="chatlog"></div>
+    <form id="chatform" class="row">
+      <input id="chatin" placeholder="למשל: כמה חשבוניות פתוחות יש?" autocomplete="off">
+      <button class="btn">שליחה</button>
+    </form>
+  </aside>
+</main>
+
+<dialog id="settings">
+  <h3 style="margin-top:0">הגדרות חיבור ל-n8n</h3>
+  <p class="muted">כתובת ה-Production URL של WF13 והמפתח הסודי שהוגדר בצומת "Key ok?". נשמרים רק בדפדפן הזה, לא בקוד ולא בגיטהאב.</p>
+  <label>Webhook URL<input id="cfgUrl" placeholder="https://YOUR.app.n8n.cloud/webhook/erp"></label><br><br>
+  <label>מפתח<input id="cfgKey" type="password"></label><br><br>
+  <div class="row"><button class="btn" onclick="saveCfg()">שמירה</button><button class="btn small" style="background:#6b7280" onclick="settings.close()">סגירה</button></div>
+</dialog>
+
+<script>
+const TABLES = {
+  Invoices: { title: "חשבוניות", cols: ["InvoiceNumber","CustomerId","Amount","VatAmount","Total","Status","PdfUrl","Created"], form: [["CustomerId","מספר לקוח","text"],["Amount","סכום לפני מע\"מ","number"]] },
+  Leads:    { title: "לידים", cols: ["Name","Email","Company","Status","Created"], form: [["Name","שם","text"],["Email","מייל","email"],["Company","חברה","text"]] },
+  Products: { title: "מוצרים", cols: ["Name","Category","Price","InStock","Description"], form: [["Name","שם","text"],["Category","קטגוריה","text"],["Price","מחיר (₪)","number"],["Description","תיאור","text"]] },
+  Tasks:    { title: "משימות", cols: ["Title","Status"], form: [["Title","משימה","text"]] },
+};
+const HE = { InvoiceNumber:"מספר", CustomerId:"לקוח", Amount:"סכום", VatAmount:"מע\"מ", Total:"סה\"כ", Status:"סטטוס", PdfUrl:"מסמך", Created:"נוצר",
+  Name:"שם", Email:"מייל", Company:"חברה", Category:"קטגוריה", Price:"מחיר", InStock:"במלאי", Description:"תיאור", Title:"משימה" };
+const cache = {};
+let current = "Dashboard";
+const cfg = () => ({ url: localStorage.getItem("erpUrl") || "", key: localStorage.getItem("erpKey") || "" });
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+const ils = (n) => "₪" + Number(n || 0).toLocaleString("he-IL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const date = (s) => s ? new Date(s).toLocaleDateString("en-GB") : "";
+
+function saveCfg() {
+  localStorage.setItem("erpUrl", $("cfgUrl").value.trim());
+  localStorage.setItem("erpKey", $("cfgKey").value.trim());
+  settings.close(); Object.keys(cache).forEach(k => delete cache[k]); render();
+}
+
+async function api(body) {
+  const { url, key } = cfg();
+  if (!url) { settings.showModal(); throw new Error("חסרה כתובת webhook"); }
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, key, locale: "he" }) });
+  const out = await res.json().catch(() => ({ ok: false, error: { message: "תשובה לא תקינה מהשרת (" + res.status + ")" } }));
+  if (!out.ok) throw new Error(out.error?.message || "שגיאה");
+  return out.data;
+}
+
+async function rows(table, force) {
+  if (!cache[table] || force) cache[table] = await api({ action: "list", table });
+  return cache[table];
+}
+
+function setStatus(text, cls = "muted") { $("status").className = cls; $("status").textContent = text; }
+
+function renderNav() {
+  $("nav").innerHTML = ["Dashboard", ...Object.keys(TABLES)].map(t =>
+    `<button class="${t === current ? "active" : ""}" onclick="go('${t}')">${t === "Dashboard" ? "דשבורד" : TABLES[t].title}</button>`).join("");
+}
+function go(t) { current = t; render(); }
+
+async function render() {
+  renderNav();
+  setStatus("טוען…");
+  try {
+    if (current === "Dashboard") await renderDashboard(); else await renderTable(current);
+    setStatus("");
+  } catch (e) { setStatus(e.message, "err"); }
+}
+
+async function renderDashboard() {
+  const [inv, leads, tasks] = await Promise.all([rows("Invoices"), rows("Leads"), rows("Tasks")]);
+  const now = new Date();
+  const thisMonth = inv.filter(r => { const d = new Date(r.Created); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); });
+  const revenue = thisMonth.filter(r => ["Issued", "Paid"].includes(r.Status)).reduce((s, r) => s + Number(r.Total || 0), 0);
+  const open = inv.filter(r => ["Validated", "Issued"].includes(r.Status));
+  const openSum = open.reduce((s, r) => s + Number(r.Total || 0), 0);
+  const byStatus = leads.reduce((m, r) => (m[r.Status || "ללא"] = (m[r.Status || "ללא"] || 0) + 1, m), {});
+  const openTasks = tasks.filter(t => t.Status !== "Done");
+  $("view").innerHTML = `
+    <div class="kpis">
+      <div class="card kpi"><div class="label">הכנסות החודש</div><div class="value">${ils(revenue)}</div></div>
+      <div class="card kpi"><div class="label">חשבוניות פתוחות</div><div class="value">${open.length}</div><div class="muted">${ils(openSum)}</div></div>
+      <div class="card kpi"><div class="label">לידים</div><div class="value">${leads.length}</div></div>
+      <div class="card kpi"><div class="label">משימות פתוחות</div><div class="value">${openTasks.length}</div></div>
+    </div>
+    <div class="card" style="margin-bottom:16px"><h3 style="margin-top:0">לידים לפי סטטוס</h3>
+      ${Object.entries(byStatus).map(([s, n]) => `<span class="pill">${esc(s)}: ${n}</span>`).join(" ") || '<span class="muted">אין לידים עדיין</span>'}</div>
+    <div class="card"><h3 style="margin-top:0">משימות להיום</h3>
+      <table><tr><th>משימה</th><th>סטטוס</th><th></th></tr>
+      ${openTasks.map(t => `<tr><td>${esc(t.Title)}</td><td>${esc(t.Status)}</td><td><button class="btn small" onclick="setField('Tasks','${t.id}','Status','Done')">בוצע</button></td></tr>`).join("") || '<tr><td colspan="3" class="muted">אין משימות פתוחות</td></tr>'}
+      </table></div>`;
+}
+
+async function renderTable(table) {
+  const def = TABLES[table];
+  const data = await rows(table);
+  $("view").innerHTML = `
+    <div class="card" style="margin-bottom:16px">
+      <h3 style="margin-top:0">${def.title} חדש/ה</h3>
+      <form id="newform" class="grid2">
+        ${def.form.map(([f, label, type]) => `<label>${label}<input name="${f}" type="${type}" ${type === "number" ? 'step="0.01"' : ""} required></label>`).join("")}
+        <div><button class="btn">יצירה</button> <span id="formmsg"></span></div>
+      </form>
+      ${table === "Invoices" ? '<p class="muted">מע"מ, מספר רץ והמסמך בדרייב נוצרים אוטומטית (WF1 ו-WF8) תוך דקה-שתיים.</p>' : ""}
+      ${table === "Leads" ? '<p class="muted">סינון כפילויות (WF3) ומייל ראשון (WF4a) רצים אוטומטית.</p>' : ""}
+    </div>
+    <div class="card">
+      <div class="row"><input id="q" placeholder="חיפוש…" style="max-width:260px">
+        <select id="st" style="max-width:180px"><option value="">כל הסטטוסים</option>${[...new Set(data.map(r => r.Status).filter(Boolean))].map(s => `<option>${esc(s)}</option>`).join("")}</select>
+        <button class="btn small" onclick="refresh()">רענון</button></div>
+      <div id="tbl"></div>
+    </div>`;
+  const draw = () => {
+    const q = $("q").value.toLowerCase(), st = $("st").value;
+    const list = data.filter(r => (!st || r.Status === st) && (!q || JSON.stringify(r).toLowerCase().includes(q)));
+    $("tbl").innerHTML = `<table><tr>${def.cols.map(c => `<th>${HE[c] || c}</th>`).join("")}<th></th></tr>
+      ${list.map(r => `<tr>${def.cols.map(c => `<td>${cell(c, r[c])}</td>`).join("")}<td>${actions(table, r)}</td></tr>`).join("") || `<tr><td colspan="${def.cols.length + 1}" class="muted">אין רשומות</td></tr>`}</table>`;
+  };
+  $("q").oninput = draw; $("st").onchange = draw; draw();
+  $("newform").onsubmit = async (e) => {
+    e.preventDefault();
+    const payload = Object.fromEntries(new FormData(e.target));
+    def.form.forEach(([f, , type]) => { if (type === "number") payload[f] = Number(payload[f]); });
+    if (table === "Tasks") payload.Status = "Open";
+    $("formmsg").textContent = "שולח…"; $("formmsg").className = "muted";
+    try { await api({ action: "create", table, payload }); $("formmsg").textContent = "נוצר"; $("formmsg").className = "okmsg"; e.target.reset(); delete cache[table]; setTimeout(render, 600); }
+    catch (err) { $("formmsg").textContent = err.message; $("formmsg").className = "err"; }
+  };
+}
+
+function cell(col, v) {
+  if (col === "PdfUrl") return v ? `<a href="${esc(v)}" target="_blank" rel="noopener">פתיחה</a>` : "";
+  if (["Amount", "VatAmount", "Total", "Price"].includes(col)) return v === undefined ? "" : ils(v);
+  if (col === "Created") return date(v);
+  if (col === "InStock") return v ? "כן" : "לא";
+  if (col === "Status") return v ? `<span class="pill">${esc(v)}</span>` : "";
+  return esc(v);
+}
+function actions(table, r) {
+  if (table === "Invoices" && r.Status === "Issued") return `<button class="btn small" onclick="setField('Invoices','${r.id}','Status','Paid')">סימון כשולם</button>`;
+  if (table === "Tasks" && r.Status !== "Done") return `<button class="btn small" onclick="setField('Tasks','${r.id}','Status','Done')">בוצע</button>`;
+  return "";
+}
+async function setField(table, id, field, value) {
+  try { await api({ action: "update", table, id, payload: { [field]: value } }); delete cache[table]; render(); }
+  catch (e) { setStatus(e.message, "err"); }
+}
+function refresh() { delete cache[current]; render(); }
+
+$("chatform").onsubmit = async (e) => {
+  e.preventDefault();
+  const text = $("chatin").value.trim(); if (!text) return;
+  $("chatin").value = ""; addMsg(text, "me");
+  const wait = addMsg("…", "bot");
+  try { const d = await api({ action: "chat", payload: { message: text } }); wait.textContent = d.reply; }
+  catch (err) { wait.textContent = "שגיאה: " + err.message; }
+};
+function addMsg(t, who) { const d = document.createElement("div"); d.className = "msg " + who; d.textContent = t; $("chatlog").appendChild(d); $("chatlog").scrollTop = 1e9; return d; }
+
+$("cfgUrl").value = cfg().url; $("cfgKey").value = cfg().key;
+render();
+</script>
+</body>
+</html>
