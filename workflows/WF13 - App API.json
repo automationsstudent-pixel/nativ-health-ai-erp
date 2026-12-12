@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## WF13 - App API (webhook for dashboard.html)\nPOST {action, table?, id?, payload?, locale?, key} -> {ok, data?, error?:{code,message}}.\nActions: list, create, update, chat. Unknown -> UNKNOWN_ACTION. Wrong key -> UNAUTHORIZED (secret lives in node 'Key ok?'; replace CHANGE_ME_KEY).\nAirtable errors -> 500 with a message (error handling).\nThe Airtable token lives only here, never in the browser.",
+        "content": "## WF13 - App API (webhook for dashboard.html)\nPOST {action, table?, id?, payload?, locale?, key} -> {ok, data?, error?:{code,message}}.\nActions: list, create, update, chat. Unknown -> UNKNOWN_ACTION. Wrong key -> UNAUTHORIZED (the secret lives only in node 'Key ok?'; the repo copy has the placeholder CHANGE_ME_KEY).\nAirtable errors -> 500 with a message (error handling).\nThe Airtable token lives only here, never in the browser.",
         "width": 520,
         "height": 280
       },

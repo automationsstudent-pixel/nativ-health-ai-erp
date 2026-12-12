@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## WF5 - Customer service bot (Telegram #2)\nRAG over Qdrant: 'faq' (Nativ Health FAQ, loaded by WF6) + 'catalog' (products, loaded by WF7). Memory per chat.id.\nHandoff to human: customer writes 'נציג'/'agent', or the agent answers with [HANDOFF] -> Task in Airtable + alert to owner.\nAgent failure -> polite 'temporary problem' message (error handling).",
+        "content": "## WF5 - Customer service bot (Telegram #2)\nRAG over Qdrant: 'faq' (Nativ Health FAQ, loaded by WF6) + 'nativ_catalog' (products, loaded by WF7). Memory per chat.id.\nHandoff to human: customer writes 'נציג'/'agent', or the agent answers with [HANDOFF] -> Task in Airtable + alert to owner.\nAgent failure -> polite 'temporary problem' message (error handling).",
         "width": 460,
         "height": 280
       },
@@ -228,7 +228,7 @@
         "toolDescription": "Product catalog of Nativ Health (home-health devices: blood pressure, glucose, oximetry, thermometers, hearing, nebulizer, TENS, smart scale): name, category, price in ILS incl. VAT, stock.",
         "qdrantCollection": {
           "__rl": true,
-          "value": "catalog",
+          "value": "nativ_catalog",
           "mode": "id"
         },
         "topK": 4,

@@ -35,9 +35,9 @@ _Screenshots of the workflows, the Airtable base, the bots and the app go in [`d
                     │  POST {action, table, id, payload, key}
                     ▼
  Telegram #1 ──► WF9 Manager agent        WF13 App API ──► Airtable (Invoices, Leads, Products, Tasks)
- Telegram #2 ──► WF5 Customer service RAG ──► Qdrant (faq, catalog)  ◄── WF6 FAQ, WF7 Products
+ Telegram #2 ──► WF5 Customer service RAG ──► Qdrant (faq, nativ_catalog)  ◄── WF6 FAQ, WF7 Products
  Gmail      ◄──► WF4a cold email / WF4b replies (Sales agent)
- Airtable new invoice ─► WF1 validate + VAT ─► queue ─► WF8 numbered HTML invoice ─► Google Drive
+ Airtable new invoice ─► WF1 validate + VAT ─► queue ─► WF8 numbered PDF invoice ─► Google Drive
  Airtable new lead    ─► WF3 validate + de-duplicate ─► WF4a
  Any crash ─► WF-ERR error workflow ─► Telegram alert + Airtable task
 ```
@@ -50,13 +50,15 @@ _Screenshots of the workflows, the Airtable base, the bots and the app go in [`d
 | WF3 - Lead intake and dedupe | Airtable: new row in Leads | Loops leads one by one, validates the email, finds the same email in another row (case-insensitive) | `Invalid` / `Duplicate` / `New` |
 | WF4a - Sales cold email | Every 3 hours | Takes ONE `New` lead, Sales agent writes a Hebrew email with up to 2 in-stock catalog products, Gmail sends it in the branded RTL HTML template (`templates/sales-email.html`), lead → `Contacted` | Gmail retries 3×, then `Status=Error` + `ErrorNote` |
 | WF4b - Sales check replies | Every 30 minutes | Looks for replies from `Contacted` leads, agent classifies `Interested` / `Not Interested` / `Question` and answers politely in the same branded template | Gmail retries 3× |
-| WF5 - Customer service bot | Telegram #2 | RAG agent over Qdrant (`faq` = Nativ Health FAQ, `catalog` = products), memory per chat, answers in the customer's language | Handoff to a human (keyword or `[HANDOFF]`) → Airtable task + owner alert; agent failure → polite fallback |
+| WF5 - Customer service bot | Telegram #2 | RAG agent over Qdrant (`faq` = Nativ Health FAQ, `nativ_catalog` = products), memory per chat, answers in the customer's language | Handoff to a human (keyword or `[HANDOFF]`) → Airtable task + owner alert; agent failure → polite fallback |
 | WF6 - Policies to vector store | Manual | Loads `docs/nativ-health-faq.md` (from Drive) into Qdrant collection `faq` | |
-| WF7 - Products to vector store | Manual | Loads every Airtable product into Qdrant collection `catalog` | |
-| WF8 - Issue invoice to Drive | Every 5 minutes | Takes ONE `Validated` invoice (queue, so numbers never collide), gives it the next running number, renders the Hebrew RTL template, uploads to Google Drive, saves the link, `Status=Issued` | Drive retries 3×, then `Status=Error` + `ErrorNote` |
+| WF7 - Products to vector store | Manual | Loads every Airtable product into Qdrant collection `nativ_catalog` | |
+| WF8 - Issue invoice to Drive | Every 5 minutes | Takes ONE `Validated` invoice without a number (queue, oldest first, so numbers are chronological and never collide), gives it the next running number, renders the branded Hebrew RTL template, converts it to PDF (temporary Google Doc → Drive export), uploads `invoice-N.pdf` to Google Drive, saves the link, `Status=Issued` | Google Doc, PDF export and Drive upload retry 3×, then `Status=Error` + `ErrorNote` |
 | WF9 - Manager bot | Telegram #1 | Owner-only. Summarizes the last 100 invoices by status, agent answers revenue / unpaid questions in Hebrew | Non-owner chat → "no access" |
 | WF13 - App API | Webhook `POST /webhook/erp` | Backend of the admin app: `list`, `create`, `update`, `chat` | Bad key → 401, bad table → 400, unknown action → 400, Airtable/agent failure → 500 JSON |
 | WF-ERR - Error handler | Error Trigger | Error workflow of every other workflow: Telegram alert to the owner + task in Airtable | Telegram failure doesn't stop the task |
+
+All workflows are published (active) except WF6 and WF7. Those two are manual, one-time loaders that fill Qdrant: they have a manual trigger and no schedule, so there is nothing to publish. Run each once after setup.
 
 ## The three agents
 
@@ -84,7 +86,7 @@ API contract: request `{ action, table?, id?, payload?, locale?, key }`, respons
 ## Folders
 
 - `workflows/` n8n exports (import with *Workflow → Import from File*)
-- `templates/invoice.html` Hebrew RTL invoice template used by WF8
+- `templates/invoice.html` branded Hebrew RTL invoice template used by WF8 (`{{NUMBER}}`, `{{DATE}}`, `{{CUSTOMER}}`, `{{AMOUNT}}`, `{{VAT}}`, `{{TOTAL}}` are filled by the workflow; preview: `docs/screenshots/invoice-preview.png`)
 - `templates/sales-email.html` branded Hebrew RTL email template used by WF4a/WF4b (`{{BODY}}` is filled by the workflow)
 - `data/Products.csv` the 8 demo home-health products (import into the Products table)
 - `docs/nativ-health-faq.md` RAG source: the Nativ Health FAQ loaded by WF6 (upload it to your Drive and set its file id in WF6 *Download FAQ*)
@@ -98,7 +100,7 @@ API contract: request `{ action, table?, id?, payload?, locale?, key }`, respons
 3. Import the JSON files, pick your base and credentials in each red node.
 4. Replace the placeholders: `123456789` = owner's Telegram chat id (WF-ERR, WF5, WF9), `CHANGE_ME_KEY` = your app key (WF13). WF8 uploads to the Drive root unless you pick a folder.
 5. In every workflow set *Settings → Error Workflow* to **WF-ERR - Error handler**, and publish WF-ERR itself. On this n8n Cloud version the error workflow did not fire until it was published.
-6. Run WF7 and WF6 once to fill Qdrant (n8n creates the collections with the Gemini embedding size; if you switch embedding models, delete the `faq` and `catalog` collections first), then activate WF1, WF3, WF5, WF8, WF9, WF13 (and WF4a/WF4b when you're ready to send real emails). Before turning on WF4a, make sure every lead with `Status=New` is a real address you mean to email: the demo leads here use `example.com` and were moved to `Status=Demo`.
+6. Run WF7 and WF6 once each to fill Qdrant (a second run appends duplicate chunks, so delete the collection in the Qdrant dashboard before re-running; n8n creates the collections with the Gemini embedding size; if you switch embedding models, delete the `faq` and `nativ_catalog` collections first), then activate WF1, WF3, WF5, WF8, WF9, WF13 (and WF4a/WF4b when you're ready to send real emails). Before turning on WF4a, make sure every lead with `Status=New` is a real address you mean to email: the demo leads here use `example.com` and were moved to `Status=Demo`.
 
 Never commit real chat ids, keys or tokens: export, then put the placeholders back.
 

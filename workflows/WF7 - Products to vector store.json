@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## WF7 - Products -> Qdrant (manual)\nReads all Products from Airtable, turns each into one line of text, loads them into the Qdrant collection 'catalog'.\nRe-running appends: delete the 'catalog' collection in Qdrant first (or use a new collection name in WF7 and in WF5 'products').",
+        "content": "## WF7 - Products -> Qdrant (manual, run once)\nReads all Products from Airtable, turns each into one line of text and loads them into the Qdrant collection 'nativ_catalog' (read by the WF5 'products' tool).\nRe-running APPENDS a second copy: first delete 'nativ_catalog' in the Qdrant dashboard, then run WF7 again.",
         "width": 420,
         "height": 260
       },
@@ -95,13 +95,13 @@
         "mode": "insert",
         "qdrantCollection": {
           "__rl": true,
-          "value": "catalog",
+          "value": "nativ_catalog",
           "mode": "id"
         },
         "options": {}
       },
       "id": "f52d7fd3-0771-4a8c-869c-46e226b91dd8",
-      "name": "Insert into products",
+      "name": "Insert into catalog",
       "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
       "typeVersion": 1.1,
       "position": [
@@ -190,7 +190,7 @@
       "main": [
         [
           {
-            "node": "Insert into products",
+            "node": "Insert into catalog",
             "type": "main",
             "index": 0
           }
@@ -201,7 +201,7 @@
       "ai_embedding": [
         [
           {
-            "node": "Insert into products",
+            "node": "Insert into catalog",
             "type": "ai_embedding",
             "index": 0
           }
@@ -212,7 +212,7 @@
       "ai_document": [
         [
           {
-            "node": "Insert into products",
+            "node": "Insert into catalog",
             "type": "ai_document",
             "index": 0
           }
@@ -225,5 +225,6 @@
     "errorWorkflow": "tEn3mRZRatiD94Rh"
   },
   "pinData": {},
-  "active": false
+  "active": false,
+  "description": "WF7 (manual, run once): loads every Airtable product as one text chunk into Qdrant collection 'nativ_catalog'."
 }

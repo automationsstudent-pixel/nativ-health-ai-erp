@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## WF9 - Manager agent (Telegram #1)\nOnly the owner's chat id may use it (replace 123456789).\nReads up to 100 invoices, Summarize per Status (sum Total, sum Amount, count), Aggregate to one item.\nThe agent has no tools: it only phrases the pre-computed numbers in Hebrew.",
+        "content": "## WF9 - Manager agent (Telegram #1)\nOnly the owner's chat id may use it (set in 'Is the owner?'; the repo copy has the placeholder 123456789).\nReads up to 100 invoices, Summarize per Status (sum Total, sum Amount, count), Aggregate to one item.\nThe agent has no tools: it only phrases the pre-computed numbers in Hebrew.",
         "width": 420,
         "height": 260
       },

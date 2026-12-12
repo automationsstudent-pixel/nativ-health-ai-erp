@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## WF-ERR - Global error workflow\nCatches any crash in any workflow (Settings -> Error Workflow = WF-ERR).\nSends the owner a Telegram alert and opens a Task in Airtable.\nNeeds: Telegram (manager bot), Airtable PAT. Replace OWNER chat id.",
+        "content": "## WF-ERR - Global error workflow\nCatches any crash in any workflow (Settings -> Error Workflow = WF-ERR). Fires only while WF-ERR is published.\nSends the owner a Telegram alert (manager bot) and opens a Task in Airtable.\nThe owner's chat id is set in 'Alert owner'. The repo copy has the placeholder 123456789: put your own.",
         "width": 420,
         "height": 260
       },
