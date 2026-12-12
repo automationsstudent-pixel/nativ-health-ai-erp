@@ -1,10 +1,20 @@
 # AI-ERP on n8n: course final project
 
 Final project for the John Bryce **AI & Automations** course (53500).
-An AI-powered mini ERP for **AI Electronics** (איי.איי אלקטרוניקה), the fictional Israeli electronics store from the course brief.
+An AI-powered mini ERP for **Nativ Health** (נתיב), a fictional Israeli importer of electronics and home-health devices. Its mission is to close gaps in access to care, at home and abroad: *"A path to care, wherever you live."*
 Airtable is the database, n8n Cloud runs the automations, three AI agents talk to the owner, customers and leads, and a single-file admin app manages everything through one webhook.
 
-> The repository is named `nativ-health-ai-erp` because the next version (Nativ Health) extends the same engine to a bilingual, multi-market home-health importer. This release (`v1.0-course`) is the graded course core.
+> The business plays the role of the store in the course brief. The demo catalog stays consumer electronics, and the policies FAQ is the lecturer's own file (`docs/ai-electronics-faq.md`), unchanged. This release (`v1.0-course`) is the graded course core. A later version extends the same engine to several markets (Israel, Canada, US, Europe, Kenya) as tax data only.
+
+## Try the bots
+
+| Customer service bot | Manager bot |
+|---|---|
+| [@NativHealth_Support_bot](https://t.me/NativHealth_Support_bot) | [@NativHealth_Manager_bot](https://t.me/NativHealth_Manager_bot) |
+| <img src="docs/bots/qr-support-bot.png" width="220" alt="QR code for @NativHealth_Support_bot"> | <img src="docs/bots/qr-manager-bot.png" width="220" alt="QR code for @NativHealth_Manager_bot"> |
+| Open to anyone. Ask about shipping, returns, warranty or products, in Hebrew or English. Write "נציג" or "agent" to reach a human. | Answers only the owner's Telegram account. Anyone else gets "אין הרשאה" (no access). |
+
+The bots run on the live n8n Cloud instance, so they answer only while the workflows are published.
 
 ## Screenshots
 

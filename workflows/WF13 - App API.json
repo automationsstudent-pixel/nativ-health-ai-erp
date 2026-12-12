@@ -588,7 +588,7 @@
         "text": "={{ $json.body.payload?.message || $json.body.message }}",
         "hasOutputParser": false,
         "options": {
-          "systemMessage": "אתה העוזר של בעל העסק \"איי.איי אלקטרוניקה\" בתוך ממשק הניהול.\nיש לך כלים לקריאה בלבד מהטבלאות Invoices, Leads, Products, Tasks. אל תמציא נתונים; אם אין מידע, אמור זאת.\nענה בשפה שבה פנו אליך, קצר וברור. סכומים בש\"ח."
+          "systemMessage": "אתה העוזר של בעל העסק \"נתיב\" (Nativ Health) בתוך ממשק הניהול.\nיש לך כלים לקריאה בלבד מהטבלאות Invoices, Leads, Products, Tasks. אל תמציא נתונים; אם אין מידע, אמור זאת.\nענה בשפה שבה פנו אליך, קצר וברור. סכומים בש\"ח."
         }
       },
       "id": "4c1aca43-3a02-4f0d-b095-85ad5a812bad",

@@ -190,7 +190,7 @@
             {
               "id": "eb66cb0c-bfce-4140-923f-f407535134b0",
               "name": "html",
-              "value": "=<!DOCTYPE html>\n<html lang=\"he\" dir=\"rtl\"><head><meta charset=\"utf-8\"><title>חשבונית מס {{ (Number($json.InvoiceNumber) || 1000) + 1 }}</title>\n<style>body{font-family:Arial,sans-serif;max-width:760px;margin:24px auto;color:#222}h1{margin:0}table{width:100%;border-collapse:collapse;margin-top:16px}td,th{border:1px solid #ccc;padding:8px;text-align:right}.tot td{font-weight:bold}.muted{color:#666;font-size:13px}</style></head>\n<body>\n<h1>איי.איי אלקטרוניקה בע\"מ</h1>\n<div class=\"muted\">עוסק מורשה / ח.פ 515-678-923 · רחוב הברזל 30, תל אביב · 03-555-1234 · billing@ai-electronics.co.il</div>\n<h2>חשבונית מס מספר {{ (Number($json.InvoiceNumber) || 1000) + 1 }} (מקור)</h2>\n<p>תאריך: {{ $now.setZone('Asia/Jerusalem').toFormat('dd/MM/yyyy') }}<br>לכבוד: לקוח {{ $('Next in queue').item.json.CustomerId }}</p>\n<table>\n<tr><th>תיאור</th><th>סכום (₪)</th></tr>\n<tr><td>סכום לפני מע\"מ</td><td>{{ Number($('Next in queue').item.json.Amount).toFixed(2) }}</td></tr>\n<tr><td>מע\"מ 18%</td><td>{{ Number($('Next in queue').item.json.VatAmount).toFixed(2) }}</td></tr>\n<tr class=\"tot\"><td>סה\"כ לתשלום</td><td>{{ Number($('Next in queue').item.json.Total).toFixed(2) }}</td></tr>\n</table>\n<p class=\"muted\">מסמך ממוחשב שהופק אוטומטית במערכת AI-ERP.</p>\n</body></html>\n",
+              "value": "=<!DOCTYPE html>\n<html lang=\"he\" dir=\"rtl\"><head><meta charset=\"utf-8\"><title>חשבונית מס {{ (Number($json.InvoiceNumber) || 1000) + 1 }}</title>\n<style>body{font-family:Arial,sans-serif;max-width:760px;margin:24px auto;color:#222}h1{margin:0}table{width:100%;border-collapse:collapse;margin-top:16px}td,th{border:1px solid #ccc;padding:8px;text-align:right}.tot td{font-weight:bold}.muted{color:#666;font-size:13px}</style></head>\n<body>\n<h1>נתיב (Nativ Health) בע\"מ</h1>\n<div class=\"muted\">עוסק מורשה / ח.פ 515-678-923 · רחוב הברזל 30, תל אביב · 03-555-1234 · billing@nativhealth.example</div>\n<h2>חשבונית מס מספר {{ (Number($json.InvoiceNumber) || 1000) + 1 }} (מקור)</h2>\n<p>תאריך: {{ $now.setZone('Asia/Jerusalem').toFormat('dd/MM/yyyy') }}<br>לכבוד: לקוח {{ $('Next in queue').item.json.CustomerId }}</p>\n<table>\n<tr><th>תיאור</th><th>סכום (₪)</th></tr>\n<tr><td>סכום לפני מע\"מ</td><td>{{ Number($('Next in queue').item.json.Amount).toFixed(2) }}</td></tr>\n<tr><td>מע\"מ 18%</td><td>{{ Number($('Next in queue').item.json.VatAmount).toFixed(2) }}</td></tr>\n<tr class=\"tot\"><td>סה\"כ לתשלום</td><td>{{ Number($('Next in queue').item.json.Total).toFixed(2) }}</td></tr>\n</table>\n<p class=\"muted\">מסמך ממוחשב שהופק אוטומטית במערכת AI-ERP.</p>\n</body></html>\n",
               "type": "string"
             }
           ]
@@ -279,7 +279,7 @@
           "mappingMode": "defineBelow",
           "value": {
             "id": "={{ $('Build HTML').item.json.recordId }}",
-            "InvoiceNumber": "={{ $('Build HTML').item.json.invoiceNumber }}",
+            "InvoiceNumber": "={{ String($('Build HTML').item.json.invoiceNumber) }}",
             "PdfUrl": "={{ $json.webViewLink || ('https://drive.google.com/file/d/' + $json.id + '/view') }}",
             "Status": "Issued"
           },
