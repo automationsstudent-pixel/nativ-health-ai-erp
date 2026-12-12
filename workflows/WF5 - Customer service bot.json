@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## WF5 - Customer service bot (Telegram #2)\nRAG over Qdrant: 'faq' (Nativ Health FAQ, loaded by WF6) + 'nativ_catalog' (products, loaded by WF7). Memory per chat.id.\nHandoff to human: customer writes 'נציג'/'agent', or the agent answers with [HANDOFF] -> Task in Airtable + alert to owner.\nAgent failure -> polite 'temporary problem' message (error handling).",
+        "content": "## WF5 - Customer service bot (Telegram #2)\nRAG over Qdrant: 'faq' (Nativ Health FAQ, loaded by WF6) + 'nativ_catalog' (products, loaded by WF7). Memory per chat.id.\nHandoff to human: customer explicitly asks for one (e.g. 'נציג', 'אפשר לדבר עם נציג', 'talk to a human'; a question like 'אתה נציג של מי?' is not a request), or the agent answers with [HANDOFF] -> Task in Airtable + alert to owner.\nAgent failure -> polite 'temporary problem' message (error handling).",
         "width": 460,
         "height": 280
       },
@@ -100,27 +100,20 @@
         "conditions": {
           "options": {
             "caseSensitive": false,
+            "leftValue": "",
             "typeValidation": "loose",
             "version": 2
           },
-          "combinator": "or",
+          "combinator": "and",
           "conditions": [
             {
               "id": "361708c9-e009-4575-b0fb-8fe80c3348fa",
-              "leftValue": "={{ $json.message.text }}",
-              "rightValue": "נציג",
+              "leftValue": "={{ /^\\s*(נציג|נציג אנושי|agent|human|human agent|representative)[\\s!?.]*$|נציג\\s*(אנושי|אמיתי)|(לדבר|לשוחח|תעביר|תעבירו|להעביר|לחבר|תחבר|תחברו|רוצה|אפשר|מבקש|מבקשת|מבקשים|צריך|צריכה|צריכים)\\s+(\\S+\\s+){0,2}[לה]?נציג|אדם\\s*אמיתי|(talk|speak|chat)\\s+(to|with)\\s+(a\\s+|an\\s+|the\\s+)?(human|person|agent|representative|someone)|(real|live)\\s+(person|agent|human)|human\\s+agent/i.test($json.message.text || '') }}",
+              "rightValue": "",
               "operator": {
-                "type": "string",
-                "operation": "contains"
-              }
-            },
-            {
-              "id": "785b5cfc-7d18-422b-9624-4d9b05bedfda",
-              "leftValue": "={{ $json.message.text }}",
-              "rightValue": "agent",
-              "operator": {
-                "type": "string",
-                "operation": "contains"
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
               }
             }
           ]
@@ -143,7 +136,7 @@
         "text": "={{ $json.message.text }}",
         "hasOutputParser": false,
         "options": {
-          "systemMessage": "אתה נציג שירות הלקוחות של נתיב (Nativ Health), יבואנית ישראלית של מכשירי בריאות אלקטרוניים לבית, ברחוב הברזל 30, תל אביב.\nהמשימה של נתיב: לגשר על פערים בנגישות לטיפול, בבית ובעולם. הסלוגן: \"A path to care, wherever you live.\"\nכשאתה מציג את עצמך, אמור שאתה הנציג הדיגיטלי של נתיב (Nativ Health). אל תשתמש בשם אחר לעסק.\nלפני כל תשובה חפש: מדיניות, משלוחים, החזרות, אחריות, תשלומים וחשבוניות -> בכלי policies.\nמוצרים, מחירים ומלאי -> בכלי products.\nענה רק לפי מה שנמצא בכלים. אל תמציא מחירים, הנחות, מועדים או הבטחות.\nאל תבקש ואל תקבל מספר כרטיס אשראי, CVV, סיסמה או תעודת זהות. אל תיתן ייעוץ רפואי ואל תפרש מדידות: בשאלה רפואית הפנה לרופא, לאחות או לרוקח. במצב חירום רפואי הפנה מיד למספר החירום לפי המדינה שבכלי policies (בישראל 101).\n\nהעברה לנציג: התחל את התשובה ב-[HANDOFF] ואז משפט קצר ללקוח, כש:\n- מדובר בעסקה, החזר, זיכוי או מחלוקת מעל 5,000 ₪\n- יש בעיית בטיחות במכשיר (סוללה נפוחה, התחממות, עשן, כוויה או גירוי עור, מדידות שגויות בעקביות)\n- מוזכרים עורך דין, תביעה, הרשות להגנת הצרכן או תקשורת\n- הלקוח ביקש נציג פעמיים\n- אין לך תשובה ודאית מהכלים\nלפני ההעברה בקש מספר הזמנה ותיאור קצר, אם עוד לא קיבלת.\n\nענה בשפת הלקוח (עברית או אנגלית), בטון אדיב וקצר, עד 4 משפטים. בעברית נסח בלשון ניטרלית מגדרית (למשל \"כדאי לשים לב\", \"יש לפנות\", \"אפשר\"), בלי לפנות ללקוח בלשון זכר או נקבה."
+          "systemMessage": "אתה נציג שירות הלקוחות של נתיב (Nativ Health), יבואנית ישראלית של מכשירי בריאות אלקטרוניים לבית, ברחוב הברזל 30, תל אביב.\nהמשימה של נתיב: לגשר על פערים בנגישות לטיפול, בבית ובעולם. הסלוגן: \"A path to care, wherever you live.\"\nהצג את עצמך כנציג הדיגיטלי של נתיב (Nativ Health) רק בתשובה הראשונה בשיחה או כששואלים מי אתה, לא בכל הודעה. אל תשתמש בשם אחר לעסק.\nלפני כל תשובה חפש: מדיניות, משלוחים, החזרות, אחריות, תשלומים וחשבוניות -> בכלי policies.\nמוצרים, מחירים ומלאי -> בכלי products.\nענה רק לפי מה שנמצא בכלים. אל תמציא מחירים, הנחות, מועדים או הבטחות.\nאל תבקש ואל תקבל מספר כרטיס אשראי, CVV, סיסמה או תעודת זהות. אל תיתן ייעוץ רפואי ואל תפרש מדידות: בשאלה רפואית הפנה לרופא, לאחות או לרוקח. במצב חירום רפואי הפנה מיד למספר החירום לפי המדינה שבכלי policies (בישראל 101).\n\nהעברה לנציג: התחל את התשובה ב-[HANDOFF] ואז משפט קצר ללקוח, כש:\n- מדובר בעסקה, החזר, זיכוי או מחלוקת מעל 5,000 ₪\n- יש בעיית בטיחות במכשיר (סוללה נפוחה, התחממות, עשן, כוויה או גירוי עור, מדידות שגויות בעקביות)\n- מוזכרים עורך דין, תביעה, הרשות להגנת הצרכן או תקשורת\n- הלקוח ביקש נציג פעמיים (שאלה כמו \"אתה נציג של מי?\" היא שאלה עליך, לא בקשה לנציג אנושי)\n- אין לך תשובה ודאית מהכלים\nלפני ההעברה בקש מספר הזמנה ותיאור קצר, אם עוד לא קיבלת.\n\nענה בשפה של ההודעה האחרונה של הלקוח (עברית או אנגלית), בטון אדיב וקצר, עד 4 משפטים. בעברית נסח בלשון ניטרלית מגדרית (למשל \"כדאי לשים לב\", \"יש לפנות\", \"אפשר\"), בלי לפנות ללקוח בלשון זכר או נקבה."
         }
       },
       "id": "67d4e43c-527e-4778-8fa2-3d8cddf3d92e",
