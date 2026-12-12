@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## WF9 - Manager agent (Telegram #1)\nOnly the owner's chat id may use it (set in 'Is the owner?'; the repo copy has the placeholder 123456789).\nReads up to 100 invoices, Summarize per Status (sum Total, sum Amount, count), Aggregate to one item.\nThe agent has no tools: it only phrases the pre-computed numbers in Hebrew.",
+        "content": "## WF9 - Manager agent (Telegram #1)\nOnly the owner's chat id may use it (set in 'Is the owner?'; the repo copy has the placeholder 123456789).\nReads all invoices; 'Business summary' (Code) computes the same numbers as the admin app: revenue = Issued + Paid, ≈ ₪ at indicative FX plus totals per original currency, this/previous month, awaiting payment (Issued), queue (Validated), errors.\nThe agent has no tools: it only phrases the computed summary, in the language of the question.",
         "width": 420,
         "height": 260
       },
@@ -73,7 +73,7 @@
     },
     {
       "parameters": {
-        "chatId": "={{ $('Owner message').item.json.message.chat.id }}",
+        "chatId": "={{ $json.message.chat.id }}",
         "text": "אין הרשאה.",
         "additionalFields": {
           "appendAttribution": false
@@ -111,8 +111,7 @@
           "cachedResultName": "Invoices"
         },
         "options": {},
-        "returnAll": false,
-        "limit": 100,
+        "returnAll": true,
         "sort": {
           "property": [
             {
@@ -123,7 +122,7 @@
         }
       },
       "id": "f325fa21-b146-4292-a02e-0bafd0a98d8a",
-      "name": "Last 100 invoices",
+      "name": "All invoices",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
       "position": [
@@ -140,56 +139,11 @@
     },
     {
       "parameters": {
-        "fieldsToSummarize": {
-          "values": [
-            {
-              "aggregation": "sum",
-              "field": "Total"
-            },
-            {
-              "aggregation": "sum",
-              "field": "Amount"
-            },
-            {
-              "aggregation": "count",
-              "field": "id"
-            }
-          ]
-        },
-        "fieldsToSplitBy": "Status",
-        "options": {}
-      },
-      "id": "bae0098b-1621-40d2-8d9e-44ccc42a4b32",
-      "name": "Sum by status",
-      "type": "n8n-nodes-base.summarize",
-      "typeVersion": 1.1,
-      "position": [
-        660,
-        -40
-      ]
-    },
-    {
-      "parameters": {
-        "aggregate": "aggregateAllItemData",
-        "destinationFieldName": "stats",
-        "options": {}
-      },
-      "id": "4de6c933-e78c-44cf-ab81-2184e9b78c05",
-      "name": "One item",
-      "type": "n8n-nodes-base.aggregate",
-      "typeVersion": 1,
-      "position": [
-        880,
-        -40
-      ]
-    },
-    {
-      "parameters": {
         "promptType": "define",
-        "text": "=שאלה: {{ $('Owner message').item.json.message.text || '' }}\nנתונים: {{ JSON.stringify($json.stats) }}",
+        "text": "=שאלה: {{ $('Is the owner?').item.json.message.text || '' }}\n\nתקציר מחושב של כל החשבוניות:\n{{ $json.facts }}",
         "hasOutputParser": false,
         "options": {
-          "systemMessage": "אתה העוזר האנליטי של בעל העסק \"נתיב\" (Nativ Health), יבואנית ישראלית של מכשירי בריאות אלקטרוניים לבית. המשימה של העסק: לגשר על פערים בנגישות לטיפול, בבית ובעולם (A path to care, wherever you live).\nאתה מקבל שאלה ונתוני חשבוניות שכבר סוכמו לפי סטטוס (sum_Total, sum_Amount, count_id לכל Status).\nענה בעברית, קצר וברור, עם סכומים בש\"ח בפורמט 1,234.56.\nהכנסות = סכום Total של החשבוניות בסטטוס Issued ו-Paid.\nלא שולם = סכום Total של החשבוניות בסטטוס Validated ו-Issued.\nאם הנתונים לא מספיקים כדי לענות, אמור זאת. אל תמציא מספרים.\nהנתונים מכסים עד 100 החשבוניות האחרונות."
+          "systemMessage": "אתה העוזר האנליטי של בעל העסק \"נתיב\" (Nativ Health), יבואנית ישראלית של מכשירי בריאות אלקטרוניים לבית שמוכרת בחמישה שווקים (ישראל, קנדה, ארה\"ב, גרמניה, קניה) ובחמישה מטבעות.\nבכל הודעה מגיע תקציר שכבר חושב בקוד מכל החשבוניות בטבלה. השתמש רק במספרים מהתקציר והעתק אותם כפי שהם. אל תחבר, תמיר או תחשב סכומים בעצמך.\nהגדרות:\n- הכנסות = חשבוניות שהופקו (Issued + Paid).\n- ממתין לתשלום = Issued שעוד לא סומנו Paid.\n- Validated = בתור להפקה, עוד לא חשבונית. Error = חשבונית שנעצרה ודורשת תיקון. אין סטטוס \"פתוח\".\n- סכום בש\"ח הוא הערכה לפי שער אינדיקטיבי, כי החשבוניות במטבעות שונים. כשנשאלים על הכנסות, תן את הסכום המשוער בש\"ח וגם את הפירוט לפי מטבע, וציין במשפט קצר שההמרה אינדיקטיבית.\n- אם הסכום הממתין לתשלום שווה להכנסות, הסבר שעדיין אף חשבונית לא סומנה כשולמה.\nענה בשפה של השאלה (עברית או אנגלית), קצר וברור, בלי טבלאות ובלי כותרות. בהודעה הראשונה אפשר להציג את עצמך במשפט אחד.\nאם אין בתקציר מספיק מידע כדי לענות, אמור זאת. אל תמציא מספרים."
         }
       },
       "id": "2bccd3be-fd81-459e-9e8e-8216f8592dc5",
@@ -226,7 +180,7 @@
     {
       "parameters": {
         "sessionIdType": "customKey",
-        "sessionKey": "={{ $('Owner message').item.json.message.chat.id }}",
+        "sessionKey": "={{ $('Is the owner?').item.json.message.chat.id }}",
         "contextWindowLength": 10
       },
       "id": "7962e684-8a87-48c8-b38f-dde58cbb5391",
@@ -240,10 +194,11 @@
     },
     {
       "parameters": {
-        "chatId": "={{ $('Owner message').item.json.message.chat.id }}",
-        "text": "={{ $json.output }}",
+        "chatId": "={{ $('Is the owner?').item.json.message.chat.id }}",
+        "text": "={{ String($json.output||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\\*\\*(.+?)\\*\\*/g,'<b>$1</b>').replace(/^[ \\t]*[*-][ \\t]+/gm,'• ') }}",
         "additionalFields": {
-          "appendAttribution": false
+          "appendAttribution": false,
+          "parse_mode": "HTML"
         }
       },
       "id": "e96dcfc1-c36a-4c81-9c5c-7472dfc3c699",
@@ -260,6 +215,19 @@
           "name": "Telegram - Manager bot"
         }
       }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Same rules as the admin app: billed = Issued + Paid, ≈ ₪ at indicative FX (local currency per 1 ILS).\nconst M = { 'IL': ['ILS', 1, '₪', 'ישראל'], 'CA-ON': ['CAD', 0.385, 'CA$', 'קנדה (אונטריו)'], 'US-TX': ['USD', 0.28, '$', 'ארה\"ב (טקסס)'], 'DE': ['EUR', 0.25, '€', 'גרמניה'], 'KE': ['KES', 36, 'KSh ', 'קניה'] };\nconst rows = $input.all().map(i => i.json).filter(r => r && r.id);\nconst fmt = n => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });\nconst ym = d => String(d || '').slice(0, 7);\nconst now = new Date();\nconst thisM = now.toISOString().slice(0, 7);\nconst prevM = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 15)).toISOString().slice(0, 7);\nconst count = {}; const billedBy = {}; const awaitBy = {};\nlet billedN = 0, billedIls = 0, awaitN = 0, awaitIls = 0, paidN = 0, paidIls = 0, monthIls = 0, prevIls = 0, queuedN = 0, errN = 0;\nfor (const r of rows) {\n  const s = r.Status || 'ללא סטטוס';\n  count[s] = (count[s] || 0) + 1;\n  const mk = M[r.Market] ? r.Market : 'IL';\n  const t = Number(r.Total) || 0;\n  const ils = t / M[mk][1];\n  const d = ym(r.InvoiceDate || r.Created);\n  if (s === 'Issued' || s === 'Paid') {\n    billedN++; billedIls += ils; billedBy[mk] = (billedBy[mk] || 0) + t;\n    if (d === thisM) monthIls += ils;\n    if (d === prevM) prevIls += ils;\n  }\n  if (s === 'Paid') { paidN++; paidIls += ils; }\n  if (s === 'Issued') { awaitN++; awaitIls += ils; awaitBy[mk] = (awaitBy[mk] || 0) + t; }\n  if (s === 'Validated') queuedN++;\n  if (s === 'Error') errN++;\n}\nconst perCur = by => Object.keys(M).filter(k => by[k]).map(k => `${M[k][3]}: ${M[k][2]}${fmt(by[k])}`).join(' | ') || 'אין';\nconst facts = [\n  `סה\"כ חשבוניות בטבלה: ${rows.length}. לפי סטטוס: ${Object.entries(count).map(([k, v]) => `${k} ${v}`).join(', ')}.`,\n  `הכנסות שהופקו (Issued + Paid): ${billedN} חשבוניות, בערך ₪${fmt(billedIls)} (המרה לש\"ח לפי שער אינדיקטיבי).`,\n  `לפי מטבע מקורי: ${perCur(billedBy)}.`,\n  `החודש (${thisM}): בערך ₪${fmt(monthIls)}. החודש הקודם (${prevM}): בערך ₪${fmt(prevIls)}.`,\n  `ממתין לתשלום (Issued, עוד לא סומן Paid): ${awaitN} חשבוניות, בערך ₪${fmt(awaitIls)}. לפי מטבע: ${perCur(awaitBy)}.`,\n  `שולם (Paid): ${paidN} חשבוניות, בערך ₪${fmt(paidIls)}.`,\n  `בתור להפקה (Validated, עוד אין מספר חשבונית): ${queuedN}. שגיאות (Error): ${errN}.`,\n  `שערים אינדיקטיביים ל-1 ₪: CA$0.385, $0.28, €0.25, KSh 36. להשוואה בלבד.`\n].join('\\n');\nreturn [{ json: { facts, billedIls, monthIls, awaitIls, total: rows.length } }];\n"
+      },
+      "id": "9b1f5c2e-4a7d-4c1e-9f0a-wf9summary01",
+      "name": "Business summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        770,
+        -40
+      ]
     }
   ],
   "connections": {
@@ -278,7 +246,7 @@
       "main": [
         [
           {
-            "node": "Last 100 invoices",
+            "node": "All invoices",
             "type": "main",
             "index": 0
           }
@@ -286,39 +254,6 @@
         [
           {
             "node": "No access",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Last 100 invoices": {
-      "main": [
-        [
-          {
-            "node": "Sum by status",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Sum by status": {
-      "main": [
-        [
-          {
-            "node": "One item",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "One item": {
-      "main": [
-        [
-          {
-            "node": "Manager agent",
             "type": "main",
             "index": 0
           }
@@ -353,6 +288,28 @@
           {
             "node": "Manager agent",
             "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "All invoices": {
+      "main": [
+        [
+          {
+            "node": "Business summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Business summary": {
+      "main": [
+        [
+          {
+            "node": "Manager agent",
+            "type": "main",
             "index": 0
           }
         ]
