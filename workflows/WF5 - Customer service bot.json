@@ -158,28 +158,23 @@
     },
     {
       "parameters": {
-        "model": {
-          "__rl": true,
-          "value": "gpt-4o-mini",
-          "mode": "list",
-          "cachedResultName": "gpt-4o-mini"
-        },
+        "modelName": "models/gemini-3.1-flash-lite",
         "options": {
           "temperature": 0.3
         }
       },
       "id": "199be1d0-9941-4ed9-8337-83e646c9266d",
-      "name": "OpenAI",
-      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "name": "Gemini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1.2,
       "position": [
         600,
         220
       ],
       "credentials": {
-        "openAiApi": {
+        "googlePalmApi": {
           "id": "",
-          "name": "OpenAI"
+          "name": "Google Gemini"
         }
       }
     },
@@ -256,21 +251,20 @@
     },
     {
       "parameters": {
-        "model": "text-embedding-3-small",
-        "options": {}
+        "modelName": "models/gemini-embedding-001"
       },
       "id": "0386ac07-367d-47b0-ae0b-fb07c4b1384a",
       "name": "Embeddings",
-      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
-      "typeVersion": 1.2,
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
       "position": [
         950,
         420
       ],
       "credentials": {
-        "openAiApi": {
+        "googlePalmApi": {
           "id": "",
-          "name": "OpenAI"
+          "name": "Google Gemini"
         }
       }
     },
@@ -552,17 +546,6 @@
         ]
       ]
     },
-    "OpenAI": {
-      "ai_languageModel": [
-        [
-          {
-            "node": "Support agent",
-            "type": "ai_languageModel",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Chat memory": {
       "ai_memory": [
         [
@@ -625,6 +608,17 @@
           {
             "node": "Sorry",
             "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Support agent",
+            "type": "ai_languageModel",
             "index": 0
           }
         ]

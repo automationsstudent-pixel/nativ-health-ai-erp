@@ -82,14 +82,14 @@ API contract: request `{ action, table?, id?, payload?, locale?, key }`, respons
 ## Setup
 
 1. Create the Airtable base with the four tables above and a Personal Access Token (`data.records:read`, `data.records:write`, `schema.bases:read`).
-2. In n8n create credentials: Airtable PAT, OpenAI, Qdrant, Telegram (two bots), Gmail OAuth2, Google Drive OAuth2.
+2. In n8n create credentials: Airtable PAT, Google Gemini (API key from [Google AI Studio](https://aistudio.google.com/apikey), the free tier is enough), Qdrant, Telegram (two bots), Gmail OAuth2, Google Drive OAuth2.
 3. Import the JSON files, pick your base and credentials in each red node.
 4. Replace the placeholders: `123456789` = owner's Telegram chat id (WF-ERR, WF5, WF9), `CHANGE_ME_KEY` = your app key (WF13). WF8 uploads to the Drive root unless you pick a folder.
 5. In every workflow set *Settings → Error Workflow* to **WF-ERR - Error handler**.
-6. Run WF7 and WF6 once to fill Qdrant, then activate WF1, WF3, WF5, WF8, WF9, WF13 (and WF4a/WF4b when you're ready to send real emails).
+6. Run WF7 and WF6 once to fill Qdrant (n8n creates the collections with the Gemini embedding size; if you switch embedding models, delete the `policies` and `products` collections first), then activate WF1, WF3, WF5, WF8, WF9, WF13 (and WF4a/WF4b when you're ready to send real emails).
 
 Never commit real chat ids, keys or tokens: export, then put the placeholders back.
 
 ## Tech
 
-n8n Cloud · Airtable · Qdrant Cloud · OpenAI (gpt-4o-mini, text-embedding-3-small) · Telegram · Gmail · Google Drive
+n8n Cloud · Airtable · Qdrant Cloud · Google Gemini (gemini-3.1-flash-lite chat, gemini-embedding-001 embeddings, free tier) · Telegram · Gmail · Google Drive

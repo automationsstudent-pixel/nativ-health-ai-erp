@@ -203,28 +203,23 @@
     },
     {
       "parameters": {
-        "model": {
-          "__rl": true,
-          "value": "gpt-4o-mini",
-          "mode": "list",
-          "cachedResultName": "gpt-4o-mini"
-        },
+        "modelName": "models/gemini-3.1-flash-lite",
         "options": {
           "temperature": 0.3
         }
       },
       "id": "64a14d7c-8c04-49e2-ad54-5d18263affee",
-      "name": "OpenAI",
-      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "name": "Gemini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1.2,
       "position": [
         1040,
         180
       ],
       "credentials": {
-        "openAiApi": {
+        "googlePalmApi": {
           "id": "",
-          "name": "OpenAI"
+          "name": "Google Gemini"
         }
       }
     },
@@ -341,23 +336,23 @@
         ]
       ]
     },
-    "OpenAI": {
-      "ai_languageModel": [
-        [
-          {
-            "node": "Manager agent",
-            "type": "ai_languageModel",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Chat memory": {
       "ai_memory": [
         [
           {
             "node": "Manager agent",
             "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Manager agent",
+            "type": "ai_languageModel",
             "index": 0
           }
         ]

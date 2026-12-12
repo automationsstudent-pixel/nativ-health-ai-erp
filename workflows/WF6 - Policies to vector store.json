@@ -79,21 +79,20 @@
     },
     {
       "parameters": {
-        "model": "text-embedding-3-small",
-        "options": {}
+        "modelName": "models/gemini-embedding-001"
       },
       "id": "0f9284b7-a235-40bc-ab53-62db490c17ee",
       "name": "Embeddings",
-      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
-      "typeVersion": 1.2,
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
       "position": [
         400,
         220
       ],
       "credentials": {
-        "openAiApi": {
+        "googlePalmApi": {
           "id": "",
-          "name": "OpenAI"
+          "name": "Google Gemini"
         }
       }
     },
