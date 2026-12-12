@@ -2,8 +2,8 @@
 <html lang="he" dir="rtl"><head><meta charset="utf-8"><title>חשבונית מס {{ (Number($json.InvoiceNumber) || 1000) + 1 }}</title>
 <style>body{font-family:Arial,sans-serif;max-width:760px;margin:24px auto;color:#222}h1{margin:0}table{width:100%;border-collapse:collapse;margin-top:16px}td,th{border:1px solid #ccc;padding:8px;text-align:right}.tot td{font-weight:bold}.muted{color:#666;font-size:13px}</style></head>
 <body>
-<h1>איי.איי אלקטרוניקה בע"מ</h1>
-<div class="muted">עוסק מורשה / ח.פ 515-678-923 · רחוב הברזל 30, תל אביב · 03-555-1234 · billing@ai-electronics.co.il</div>
+<h1>נתיב (Nativ Health) בע"מ</h1>
+<div class="muted">עוסק מורשה / ח.פ 515-678-923 · רחוב הברזל 30, תל אביב · 03-555-1234 · billing@nativhealth.example</div>
 <h2>חשבונית מס מספר {{ (Number($json.InvoiceNumber) || 1000) + 1 }} (מקור)</h2>
 <p>תאריך: {{ $now.setZone('Asia/Jerusalem').toFormat('dd/MM/yyyy') }}<br>לכבוד: לקוח {{ $('Next in queue').item.json.CustomerId }}</p>
 <table>
