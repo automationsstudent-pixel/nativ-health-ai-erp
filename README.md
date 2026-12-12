@@ -1,6 +1,6 @@
 # AI-ERP on n8n: course final project
 
-Final project for the John Bryce **AI & Automations** course (53500).
+Final project for the John Bryce **AI & Automations**.
 An AI-powered mini ERP for **Nativ Health** (נתיב), a fictional Israeli importer of electronic home-health devices (blood pressure monitors, glucose meters, oximeters, thermometers, hearing aids and more). Its mission is to close gaps in access to care, at home and abroad: *"A path to care, wherever you live."*
 Airtable is the database, n8n Cloud runs the automations, three AI agents talk to the owner, customers and leads, and a single-file admin app manages everything through one webhook.
 
