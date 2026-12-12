@@ -310,7 +310,7 @@
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { ok: true, data: $json.rows.filter(r => r.id) } }}",
+        "responseBody": "={{ { ok: true, data: $json.rows.filter(r => r.id).map(r => ($('Request').first().json.body.key === 'CHANGE_ME_DEMO_KEY' && r.Email) ? Object.assign({}, r, { Email: String(r.Email).replace(/^(.)[^@]*@/, '$1•••@') }) : r) } }}",
         "options": {
           "responseCode": 200
         }
@@ -594,10 +594,10 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "={{ $json.body.payload?.message || $json.body.message }}",
+        "text": "={{ $('Request').first().json.body.payload?.message || $('Request').first().json.body.message }}",
         "hasOutputParser": false,
         "options": {
-          "systemMessage": "אתה העוזר של בעל העסק \"נתיב\" (Nativ Health) בתוך ממשק הניהול. נתיב מוכרת מכשירי בריאות לבית ב-5 שווקים: ישראל (IL), קנדה-אונטריו (CA-ON), ארה\"ב-טקסס (US-TX), גרמניה (DE) וקניה (KE).\nיש לך כלים לקריאה בלבד מהטבלאות Invoices, Leads, Products, Tasks ו-TaxRules. אל תמציא נתונים; אם אין מידע, אמור זאת.\nשאלות על מס/מע\"מ: חפש ב-TaxRules את הכלל הפעיל לפי שוק ו-TaxClass (מכשיר שמיעה = hearing_aid, מד סוכר = glucose_meter, סטריפים = test_strips, מד לחץ דם = bp_monitor). אם אין שורה לסוג המוצר, חל השיעור standard של השוק. Rate 0.07 = 7%.\nבחשבוניות, הסכומים הם במטבע השוק (Market): IL ₪, CA-ON CAD, US-TX USD, DE EUR, KE KES; שוק ריק = IL.\nענה בשפה שבה פנו אליך (עברית או English), קצר וברור."
+          "systemMessage": "=אתה העוזר של בעל העסק \"נתיב\" (Nativ Health) בתוך ממשק הניהול. נתיב מוכרת מכשירי בריאות לבית ב-5 שווקים: ישראל (IL), קנדה-אונטריו (CA-ON), ארה\"ב-טקסס (US-TX), גרמניה (DE) וקניה (KE).\nיש לך כלים לקריאה בלבד מהטבלאות Invoices, Leads, Products, Tasks ו-TaxRules. אל תמציא נתונים; אם אין מידע, אמור זאת.\nשאלות על מס/מע\"מ: חפש ב-TaxRules את הכלל הפעיל לפי שוק ו-TaxClass (מכשיר שמיעה = hearing_aid, מד סוכר = glucose_meter, סטריפים = test_strips, מד לחץ דם = bp_monitor). אם אין שורה לסוג המוצר, חל השיעור standard של השוק. Rate 0.07 = 7%.\nבחשבוניות, הסכומים הם במטבע השוק (Market): IL ₪, CA-ON CAD, US-TX USD, DE EUR, KE KES; שוק ריק = IL.\nענה בשפה שבה פנו אליך (עברית או English), קצר וברור.\nסטטוסים של חשבוניות: Validated = עברה בדיקה וממתינה להפקה, Issued = הופקה (יש מספר חשבונית), Error = דורשת תיקון (ראה ErrorNote). אין סטטוס \"פתוחה\": אם שואלים על חשבוניות פתוחות, הסבר את ההגדרות ותן את המספרים לפי סטטוס. תאריך החשבונית = InvoiceDate, ואם הוא ריק אז Created. חשבוניות שה-CustomerId שלהן מתחיל ב-DEMO- הן היסטוריית הדגמה (יולי–נובמבר).\nלספירות ולסכומים השתמש תמיד בסיכום המחושב הבא ולא בספירה שלך:\n{{ $json.facts }}"
         }
       },
       "id": "4c1aca43-3a02-4f0d-b095-85ad5a812bad",
@@ -663,7 +663,7 @@
           "mode": "list",
           "cachedResultName": "Invoices"
         },
-        "returnAll": false,
+        "returnAll": true,
         "limit": 100,
         "options": {},
         "descriptionType": "manual",
@@ -798,7 +798,7 @@
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { ok: true, data: { reply: $json.output } } }}",
+        "responseBody": "={{ { ok: true, data: { reply: $('Request').first().json.body.key === 'CHANGE_ME_DEMO_KEY' ? String($json.output).replace(/([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@(?=[A-Za-z0-9-]+\\.[A-Za-z0-9.-]+)/g, '$1•••@') : $json.output } } }}",
         "options": {
           "responseCode": 200
         }
@@ -968,6 +968,56 @@
           "name": "Airtable PAT"
         }
       }
+    },
+    {
+      "name": "Invoice facts",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        688,
+        800
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "",
+          "name": "Airtable PAT"
+        }
+      },
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "appAhuMq2Sa6r3fb4",
+          "mode": "list",
+          "cachedResultName": "AI-ERP"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl3DWCbD7RrEPPPk",
+          "mode": "list",
+          "cachedResultName": "Invoices"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "044cfec0-492f-4305-b9b1-7ca150776c33",
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "name": "Summarize invoices",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        640
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Deterministic invoice summary for the chat agent, so its numbers match the dashboard.\nconst rows = $input.all().map(i => i.json).filter(r => r && r.id);\nconst ISSUED = ['Issued', 'Paid'];\nconst by = {};\nfor (const r of rows) { const s = r.Status || '(empty)'; by[s] = (by[s] || 0) + 1; }\nconst issued = rows.filter(r => ISSUED.includes(r.Status));\nconst mk = {};\nfor (const r of issued) { const m = r.Market || 'IL'; mk[m] = mk[m] || { n: 0, total: 0 }; mk[m].n++; mk[m].total += Number(r.Total) || 0; }\nconst cur = { IL: 'ILS', 'CA-ON': 'CAD', 'US-TX': 'USD', DE: 'EUR', KE: 'KES' };\nconst months = {};\nfor (const r of issued) { const d = String(r.InvoiceDate || r.Created || '').slice(0, 7); if (d) months[d] = (months[d] || 0) + 1; }\nconst facts = rows.length === 0 ? 'Invoice summary unavailable right now: say you cannot count invoices at the moment.' :\n  `Invoices: ${rows.length} rows. By Status: ${Object.entries(by).map(([s, n]) => `${s}=${n}`).join(', ')}. ` +\n  `Issued by market (sum of Total in market currency): ${Object.entries(mk).map(([m, v]) => `${m} ${v.n} invoices, ${v.total.toFixed(2)} ${cur[m] || ''}`).join('; ')}. ` +\n  `Issued per month (InvoiceDate or Created): ${Object.entries(months).sort().map(([m, n]) => `${m}=${n}`).join(', ')}.`;\nreturn [{ json: { facts } }];\n"
+      },
+      "id": "afabf2d4-4dae-47ca-9f91-6eeeb533a0c6"
     }
   ],
   "connections": {
@@ -1025,7 +1075,7 @@
         ],
         [
           {
-            "node": "App chat agent",
+            "node": "Invoice facts",
             "type": "main",
             "index": 0
           }
@@ -1306,6 +1356,28 @@
           {
             "node": "App chat agent",
             "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Invoice facts": {
+      "main": [
+        [
+          {
+            "node": "Summarize invoices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize invoices": {
+      "main": [
+        [
+          {
+            "node": "App chat agent",
+            "type": "main",
             "index": 0
           }
         ]

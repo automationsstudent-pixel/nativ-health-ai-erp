@@ -510,7 +510,7 @@ const I18N = {
     live:"מחובר · Live", demo:"נתוני הדגמה", settings:"הגדרות חיבור", refresh:"רענון",
     foot:"5 שווקים · מס אחד לכל שוק", hello_m:"בוקר טוב", hello_a:"צהריים טובים", hello_e:"ערב טוב", hero_p:"כי טיפול לא אמור להיות תלוי במיקוד.",
     s_markets:"שווקים", s_rules:"כללי מס פעילים", s_autos:"אוטומציות ב-n8n", s_langs:"שפות",
-    k_rev:"הכנסות החודש", k_open:"חשבוניות פתוחות", k_leads:"לידים", k_tasks:"משימות פתוחות", k_rev_f:"≈ ₪ · שער אינדיקטיבי", k_interested:"מעוניינים", k_today:"להיום",
+    k_rev:"הכנסות החודש", k_issued:"חשבוניות שהופקו", k_queued:"בתור להפקה", k_errors:"שגיאות", k_leads:"לידים", k_tasks:"משימות פתוחות", k_rev_f:"≈ ₪ · שער אינדיקטיבי", k_interested:"מעוניינים", k_today:"להיום",
     c_rev:"הכנסות לפי חודש", c_rev_h:"6 חודשים אחרונים · ≈ ₪", c_mk:"הכנסות לפי שוק", c_mk_h:"החודש וקודם · ≈ ₪", c_leads:"לידים לפי סטטוס", c_tasks:"משימות להיום", c_recent:"חשבוניות אחרונות", c_autos:"האוטומציות שמפעילות את המערכת", c_autos_h:"n8n Cloud · כולן פעילות",
     all:"הכול", search:"חיפוש…", new_invoice:"חשבונית חדשה", new_lead:"ליד חדש", new_product:"מוצר חדש", new_task:"משימה חדשה", create:"יצירה", save:"שמירה", cancel:"ביטול", close:"סגירה",
     f_customer:"מספר לקוח", f_market:"שוק", f_class:"סוג מוצר (לצורך מס)", f_amount:"סכום לפני מס", f_name:"שם", f_email:"אימייל", f_company:"חברה", f_category:"קטגוריה", f_price:"מחיר (₪, כולל מע״מ)", f_desc:"תיאור", f_title:"משימה", f_instock:"במלאי",
@@ -543,7 +543,7 @@ const I18N = {
     live:"Connected · Live", demo:"Demo data", settings:"Connection settings", refresh:"Refresh",
     foot:"5 markets · one tax engine", hello_m:"Good morning", hello_a:"Good afternoon", hello_e:"Good evening", hero_p:"Care shouldn't depend on your postcode.",
     s_markets:"markets", s_rules:"active tax rules", s_autos:"n8n automations", s_langs:"languages",
-    k_rev:"Revenue this month", k_open:"Open invoices", k_leads:"Leads", k_tasks:"Open tasks", k_rev_f:"≈ ₪ · indicative FX", k_interested:"interested", k_today:"for today",
+    k_rev:"Revenue this month", k_issued:"Invoices issued", k_queued:"in queue", k_errors:"errors", k_leads:"Leads", k_tasks:"Open tasks", k_rev_f:"≈ ₪ · indicative FX", k_interested:"interested", k_today:"for today",
     c_rev:"Revenue by month", c_rev_h:"Last 6 months · ≈ ₪", c_mk:"Revenue by market", c_mk_h:"All time · ≈ ₪", c_leads:"Leads by status", c_tasks:"Today's tasks", c_recent:"Recent invoices", c_autos:"The automations behind the system", c_autos_h:"n8n Cloud · all active",
     all:"All", search:"Search…", new_invoice:"New invoice", new_lead:"New lead", new_product:"New product", new_task:"New task", create:"Create", save:"Save", cancel:"Cancel", close:"Close",
     f_customer:"Customer ID", f_market:"Market", f_class:"Product type (for tax)", f_amount:"Amount before tax", f_name:"Name", f_email:"Email", f_company:"Company", f_category:"Category", f_price:"Price (₪, incl. VAT)", f_desc:"Description", f_title:"Task", f_instock:"In stock",
@@ -729,22 +729,24 @@ const hbars = (items, fmt) => {
 };
 
 /* ---------- Views ---------- */
+const idate = (r) => r.InvoiceDate || r.Created; // invoice business date (demo history rows carry InvoiceDate)
 async function viewDashboard(v) {
   const [inv, leads, tasks, rules] = await Promise.all([rows("Invoices"), rows("Leads"), rows("Tasks"), rows("TaxRules")]);
   const now = new Date(), h = now.getHours();
   const sameMonth = (d, ref) => d.getMonth() === ref.getMonth() && d.getFullYear() === ref.getFullYear();
   const billed = inv.filter(r => ["Issued", "Paid"].includes(r.Status));
-  const rev = billed.filter(r => sameMonth(new Date(r.Created), now)).reduce((s, r) => s + toILS(r.Total, r.Market), 0);
+  const rev = billed.filter(r => sameMonth(new Date(idate(r)), now)).reduce((s, r) => s + toILS(r.Total, r.Market), 0);
   const prevRef = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const prevRev = billed.filter(r => sameMonth(new Date(r.Created), prevRef)).reduce((s, r) => s + toILS(r.Total, r.Market), 0);
-  const open = inv.filter(r => ["Validated", "Issued"].includes(r.Status));
-  const openSum = open.reduce((s, r) => s + toILS(r.Total, r.Market), 0);
+  const prevRev = billed.filter(r => sameMonth(new Date(idate(r)), prevRef)).reduce((s, r) => s + toILS(r.Total, r.Market), 0);
+  const errors = inv.filter(r => r.Status === "Error").length;
+  const queued = inv.filter(r => r.Status === "Validated").length;
+  const billedSum = billed.reduce((s, r) => s + toILS(r.Total, r.Market), 0);
   const openTasks = tasks.filter(x => x.Status !== "Done");
   const interested = leads.filter(l => l.Status === "Interested").length;
   const months = [...Array(6)].map((_, i) => new Date(now.getFullYear(), now.getMonth() - 5 + i, 1));
   const monthFmt = new Intl.DateTimeFormat(S.lang === "he" ? "he-IL" : "en-US", { month:"short" });
-  const series = months.map(m => { const val = billed.filter(r => sameMonth(new Date(r.Created), m)).reduce((s, r) => s + toILS(r.Total, r.Market), 0);
-    const n = billed.filter(r => sameMonth(new Date(r.Created), m)).length;
+  const series = months.map(m => { const val = billed.filter(r => sameMonth(new Date(idate(r)), m)).reduce((s, r) => s + toILS(r.Total, r.Market), 0);
+    const n = billed.filter(r => sameMonth(new Date(idate(r)), m)).length;
     return { label: monthFmt.format(m), value: val, tip: `<b>${esc(monthFmt.format(m))}</b> · ${esc(money(val, "ILS", true))} · ${n} ${esc(t("invoices"))}` }; });
   const byMk = MKEYS.map(mk => ({ label: mkLabel(mk), value: billed.filter(r => (r.Market || "IL") === mk).reduce((s, r) => s + toILS(r.Total, r.Market), 0) })).sort((a, b) => b.value - a.value);
   const stOrder = ["New","Contacted","Interested","Not interested","Duplicate","Invalid","Demo"];
@@ -753,7 +755,7 @@ async function viewDashboard(v) {
     .map(([s, n]) => ({ label: statusChip(s), value: n }));
   const delta = prevRev ? Math.round((rev - prevRev) / prevRev * 100) : null;
   const activeRules = rules.filter(isActive).length;
-  const recent = [...inv].filter(r => r.InvoiceNumber).sort((a, b) => String(b.Created).localeCompare(String(a.Created))).slice(0, 5);
+  const recent = [...inv].filter(r => r.InvoiceNumber).sort((a, b) => String(idate(b)).localeCompare(String(idate(a)))).slice(0, 5);
 
   v.innerHTML = `
   <section class="hero fade">
@@ -767,7 +769,7 @@ async function viewDashboard(v) {
   </section>
   <section class="grid g4">
     ${kpi("cash", "", t("k_rev"), money(rev, "ILS", true), `${delta === null ? "" : `<span class="chip ${delta >= 0 ? "ok" : "bad"}">${delta >= 0 ? "▲" : "▼"} ${Math.abs(delta)}%</span>`}<span>${t("k_rev_f")}</span>`)}
-    ${kpi("invoice", "amber", t("k_open"), open.length, `<span>${money(openSum, "ILS", true)}</span>`)}
+    ${kpi("invoice", "amber", t("k_issued"), billed.length, `<span>${money(billedSum, "ILS", true)}</span>${queued ? `<span class="chip info">${queued} ${t("k_queued")}</span>` : ""}${errors ? `<span class="chip bad">${errors} ${t("k_errors")}</span>` : ""}`)}
     ${kpi("leads", "blue", t("k_leads"), leads.length, `<span class="chip ok">${interested} ${t("k_interested")}</span>`)}
     ${kpi("tasks", "violet", t("k_tasks"), openTasks.length, `<span>${t("k_today")}</span>`)}
   </section>
@@ -781,7 +783,7 @@ async function viewDashboard(v) {
     <div class="card fade"><div class="head"><h3>${t("c_tasks")}</h3><span class="spacer"></span><button class="btn sm ghost" onclick="openForm('Tasks')">${icon("plus")}</button></div>
       <div class="list">${openTasks.slice(0, 6).map(taskRow).join("") || `<div class="empty">✓ ${t("no_rows")}</div>`}</div></div>
     <div class="card fade"><div class="head"><h3>${t("c_recent")}</h3><span class="spacer"></span><button class="linkbtn" onclick="go('invoices')">${t("invoices")} ${icon("arrow", 'style="width:14px;height:14px"')}</button></div>
-      <div class="list">${recent.map(r => `<div class="li">${flag(r.Market || "IL")}<div class="grow"><div class="t">#${esc(r.InvoiceNumber)} · ${esc(r.CustomerId)}</div><div class="faint"><bdi>${esc(r.TaxLabel || "מע\"מ 18%")}</bdi> · ${dateFmt(r.Created)}</div></div><div style="text-align:end"><div class="num" style="font-weight:700">${money(r.Total, curOf(r.Market))}</div>${statusChip(r.Status)}</div></div>`).join("") || `<div class="empty">${t("no_rows")}</div>`}</div></div>
+      <div class="list">${recent.map(r => `<div class="li">${flag(r.Market || "IL")}<div class="grow"><div class="t">#${esc(r.InvoiceNumber)} · ${esc(r.CustomerId)}</div><div class="faint"><bdi>${esc(r.TaxLabel || "מע\"מ 18%")}</bdi> · ${dateFmt(idate(r))}</div></div><div style="text-align:end"><div class="num" style="font-weight:700">${money(r.Total, curOf(r.Market))}</div>${statusChip(r.Status)}</div></div>`).join("") || `<div class="empty">${t("no_rows")}</div>`}</div></div>
   </section>
   <section class="card fade"><div class="head"><h3>${t("c_autos")}</h3><span class="chip ok"><span class="d"></span>${t("c_autos_h")}</span></div>
     <div class="autos">${AUTOMATIONS.map(([c, ic, n, d]) => `<div class="auto"><span class="code">${c}</span><div><div class="nm">${esc(L(n))}</div><div class="ds">${esc(L(d))}</div></div></div>`).join("")}</div></section>`;
@@ -808,12 +810,12 @@ async function viewInvoices(v) {
   v.innerHTML = `<div class="card fade">${tableShell("Invoices", sts, `<select class="filters" style="border:1px solid var(--line);border-radius:999px;padding:5px 10px;background:#fff;font-weight:600;color:var(--ink-2)" onchange="S.filters.InvMk=this.value;render()"><option value="">🌍 ${t("th_market")}: ${t("all")}</option>${MKEYS.map(m => `<option value="${m}" ${mf === m ? "selected" : ""}>${esc(L(MARKETS[m]))}</option>`).join("")}</select>`)}<div class="tbl-wrap" id="tbl"></div></div>`;
   const draw = () => {
     const list = data.filter(r => (!S.filters.Invoices || r.Status === S.filters.Invoices) && (!mf || (r.Market || "IL") === mf) && match("Invoices", r))
-      .sort((a, b) => String(b.Created).localeCompare(String(a.Created)));
+      .sort((a, b) => String(idate(b)).localeCompare(String(idate(a))));
     $("tbl").innerHTML = `<table><thead><tr><th>${t("th_no")}</th><th>${t("th_customer")}</th><th>${t("th_market")}</th><th class="n">${t("th_net")}</th><th>${t("th_tax")}</th><th class="n">${t("th_total")}</th><th>${t("th_status")}</th><th>${t("th_doc")}</th><th>${t("th_created")}</th><th></th></tr></thead><tbody>
       ${list.map(r => { const c = curOf(r.Market); return `<tr><td><b>${esc(r.InvoiceNumber || "—")}</b></td><td>${esc(r.CustomerId || "")}</td><td>${mkLabel(r.Market)}</td><td class="n num">${r.Amount !== undefined ? money(r.Amount, c) : ""}</td>
         <td>${r.VatAmount !== undefined ? `<div class="num">${money(r.VatAmount, c)}</div><div class="faint"><bdi>${esc(r.TaxLabel || "מע\"מ 18%")}</bdi></div>` : (r.ErrorNote ? `<span class="faint" style="color:var(--bad)">${esc(r.ErrorNote)}</span>` : "")}</td>
         <td class="n num"><b>${r.Total !== undefined ? money(r.Total, c) : ""}</b></td><td>${statusChip(r.Status)}</td>
-        <td>${r.PdfUrl ? `<a class="linkbtn" href="${esc(r.PdfUrl)}" target="_blank" rel="noopener">${icon("drive", 'style="width:15px;height:15px"')} ${t("open_pdf")}</a>` : ""}</td><td class="faint">${dateFmt(r.Created)}</td>
+        <td>${r.PdfUrl ? `<a class="linkbtn" href="${esc(r.PdfUrl)}" target="_blank" rel="noopener">${icon("drive", 'style="width:15px;height:15px"')} ${t("open_pdf")}</a>` : ""}</td><td class="faint">${dateFmt(idate(r))}</td>
         <td>${r.Status === "Issued" ? `<button class="btn sm ghost" onclick="setField('Invoices','${r.id}','Status','Paid')">${t("mark_paid")}</button>` : ""}</td></tr>`; }).join("") || `<tr><td colspan="10" class="empty">${t("no_rows")}</td></tr>`}</tbody></table>`;
   };
   bindSearch("Invoices", draw);
