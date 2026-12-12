@@ -42,7 +42,7 @@ All screenshots are in [`docs/screenshots/`](docs/screenshots/). Personal emails
 
 | Customer service bot (WF5) | Manager bot (WF9) |
 |---|---|
-| <img src="docs/screenshots/bot-support.png" width="320" alt="Customer service bot"> | <img src="docs/screenshots/bot-manager.png" width="320" alt="Manager bot"> |
+| <img src="docs/screenshots/bot-support.png" width="320" alt="Customer service bot menu in Hebrew with an answer"><br><img src="docs/screenshots/bot-support-en.png" width="320" alt="Customer service bot menu in English"> | <img src="docs/screenshots/bot-manager.png" width="320" alt="Manager bot"> |
 | **Sales email (WF4a)** | **Reply handling (WF4b)** |
 | <img src="docs/screenshots/email-sales.png" alt="Sales cold email"> | <img src="docs/screenshots/email-reply.png" alt="Reply to a lead"> |
 | **Invoice PDF in Drive (WF8)** | **Invoice template** |
