@@ -225,7 +225,7 @@
           "value": "nativ_catalog",
           "mode": "id"
         },
-        "topK": 4,
+        "topK": 10,
         "options": {}
       },
       "id": "bf13210b-fdbc-43b3-8ade-d499f23cf7d0",
@@ -298,9 +298,10 @@
     {
       "parameters": {
         "chatId": "={{ $('Normalize').item.json.chat_id }}",
-        "text": "={{ $json.output }}",
+        "text": "={{ String($json.output || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\\*\\*(.+?)\\*\\*/g,'<b>$1</b>').replace(/^[ \\t]*[*-][ \\t]+/gm,'• ') }}",
         "additionalFields": {
-          "appendAttribution": false
+          "appendAttribution": false,
+          "parse_mode": "HTML"
         },
         "replyMarkup": "inlineKeyboard",
         "inlineKeyboard": {
