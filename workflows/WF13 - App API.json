@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## WF13 - App API (webhook for dashboard.html)\nPOST {action, table?, id?, payload?, locale?, key} -> {ok, data?, error?:{code,message}}.\nActions: list, create, update, chat. Unknown -> UNKNOWN_ACTION. Wrong key -> UNAUTHORIZED. Keys live only in node 'Key ok?': owner key (repo placeholder CHANGE_ME_KEY) and a read-only demo key for reviewers (CHANGE_ME_DEMO_KEY, also in 'Can create?'/'Can update?'); demo-key writes -> 403 READ_ONLY.\nAirtable errors -> 500 with a message (error handling).\nThe Airtable token lives only here, never in the browser.",
+        "content": "## WF13 - App API (webhook for dashboard.html)\nPOST {action, table?, id?, payload?, locale?, key} -> {ok, data?, error?:{code,message}}.\nActions: list, create, update, chat. Tables: Invoices, Leads, Products, Tasks, TaxRules (tax engine). Unknown -> UNKNOWN_ACTION. Wrong key -> UNAUTHORIZED. Keys live only in node 'Key ok?': owner key (repo placeholder CHANGE_ME_KEY) and a read-only demo key for reviewers (CHANGE_ME_DEMO_KEY, also in 'Can create?'/'Can update?'); demo-key writes -> 403 READ_ONLY.\nAirtable errors -> 500 with a message (error handling).\nThe Airtable token lives only here, never in the browser.",
         "width": 520,
         "height": 280
       },
@@ -218,7 +218,7 @@
           "conditions": [
             {
               "id": "d24a2c4b-fcc3-43cc-8c29-110a67ecba1b",
-              "leftValue": "={{ ['Invoices','Leads','Products','Tasks'].includes($('Request').item.json.body.table) }}",
+              "leftValue": "={{ ['Invoices','Leads','Products','Tasks','TaxRules'].includes($('Request').item.json.body.table) }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -353,7 +353,7 @@
           "conditions": [
             {
               "id": "895e82d5-6172-474a-8f86-7400b0600b85",
-              "leftValue": "={{ ['Invoices','Leads','Products','Tasks'].includes($('Request').item.json.body.table) }}",
+              "leftValue": "={{ ['Invoices','Leads','Products','Tasks','TaxRules'].includes($('Request').item.json.body.table) }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -477,7 +477,7 @@
           "conditions": [
             {
               "id": "8d7f320a-ed2a-4fc5-8ba8-4b3786738e30",
-              "leftValue": "={{ ['Invoices','Leads','Products','Tasks'].includes($('Request').item.json.body.table) && !!$('Request').item.json.body.id }}",
+              "leftValue": "={{ ['Invoices','Leads','Products','Tasks','TaxRules'].includes($('Request').item.json.body.table) && !!$('Request').item.json.body.id }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -597,7 +597,7 @@
         "text": "={{ $json.body.payload?.message || $json.body.message }}",
         "hasOutputParser": false,
         "options": {
-          "systemMessage": "אתה העוזר של בעל העסק \"נתיב\" (Nativ Health) בתוך ממשק הניהול.\nיש לך כלים לקריאה בלבד מהטבלאות Invoices, Leads, Products, Tasks. אל תמציא נתונים; אם אין מידע, אמור זאת.\nענה בשפה שבה פנו אליך, קצר וברור. סכומים בש\"ח."
+          "systemMessage": "אתה העוזר של בעל העסק \"נתיב\" (Nativ Health) בתוך ממשק הניהול. נתיב מוכרת מכשירי בריאות לבית ב-5 שווקים: ישראל (IL), קנדה-אונטריו (CA-ON), ארה\"ב-טקסס (US-TX), גרמניה (DE) וקניה (KE).\nיש לך כלים לקריאה בלבד מהטבלאות Invoices, Leads, Products, Tasks ו-TaxRules. אל תמציא נתונים; אם אין מידע, אמור זאת.\nשאלות על מס/מע\"מ: חפש ב-TaxRules את הכלל הפעיל לפי שוק ו-TaxClass (מכשיר שמיעה = hearing_aid, מד סוכר = glucose_meter, סטריפים = test_strips, מד לחץ דם = bp_monitor). אם אין שורה לסוג המוצר, חל השיעור standard של השוק. Rate 0.07 = 7%.\nבחשבוניות, הסכומים הם במטבע השוק (Market): IL ₪, CA-ON CAD, US-TX USD, DE EUR, KE KES; שוק ריק = IL.\nענה בשפה שבה פנו אליך (עברית או English), קצר וברור."
         }
       },
       "id": "4c1aca43-3a02-4f0d-b095-85ad5a812bad",
@@ -932,6 +932,42 @@
           "responseCode": 403
         }
       }
+    },
+    {
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "appAhuMq2Sa6r3fb4",
+          "mode": "list",
+          "cachedResultName": "AI-ERP"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl97400ZDWA5m9S6",
+          "mode": "list",
+          "cachedResultName": "TaxRules"
+        },
+        "returnAll": true,
+        "options": {},
+        "descriptionType": "manual",
+        "toolDescription": "Read the tax rules table: one row per market (Jurisdiction: IL, CA-ON, US-TX, DE, KE) and product TaxClass (standard, hearing_aid, glucose_meter, test_strips, bp_monitor), with Rate (0.18 = 18%), Label, Treatment, ValidFrom/ValidTo and Active. If no row exists for a TaxClass, the market's 'standard' row applies."
+      },
+      "id": "c3aa4b17-a505-45ea-a8c1-ddfae4b99dfa",
+      "name": "TaxRules",
+      "type": "n8n-nodes-base.airtableTool",
+      "typeVersion": 2.1,
+      "position": [
+        1380,
+        560
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "",
+          "name": "Airtable PAT"
+        }
+      }
     }
   ],
   "connections": {
@@ -1259,6 +1295,17 @@
           {
             "node": "App chat agent",
             "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TaxRules": {
+      "ai_tool": [
+        [
+          {
+            "node": "App chat agent",
+            "type": "ai_tool",
             "index": 0
           }
         ]

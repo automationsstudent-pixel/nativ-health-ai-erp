@@ -3,9 +3,9 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## WF1 - Validate tax document -> production queue\nTrigger: new row in Invoices (Created time).\nAlready has an InvoiceNumber -> skipped (an issued invoice never re-enters the queue).\nValid (Amount>0, CustomerId set): VAT 18%, Total, Status=Validated (enters the queue).\nInvalid: Status=Error + ErrorNote (error handling #1).\nNumbering is done in WF8, one invoice per run, to avoid collisions.",
-        "width": 420,
-        "height": 260
+        "content": "## WF1 - Validate tax document -> production queue\nTrigger: new row in Invoices (Created time).\nAlready has an InvoiceNumber -> skipped (an issued invoice never re-enters the queue).\nValid (Amount>0, CustomerId set): TAX ENGINE looks up TaxRules by Market + TaxClass + date (fallback: market standard rule -> IL 18%), writes VatAmount, Total, TaxLabel, Status=Validated (enters the queue).\nNo rule for the market -> Status=Error (fail closed).\nInvalid: Status=Error + ErrorNote (error handling #1).\nNumbering is done in WF8, one invoice per run, to avoid collisions.",
+        "width": 460,
+        "height": 300
       },
       "id": "5287687c-b4cf-4d14-96bd-4157c89ae6b8",
       "name": "Note",
@@ -91,41 +91,6 @@
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "850d9a9e-5083-41ca-92e2-5e374c5526f0",
-              "name": "id",
-              "value": "={{ $json.id }}",
-              "type": "string"
-            },
-            {
-              "id": "57f7bb1b-5f33-4a27-a226-93babf20306f",
-              "name": "VatAmount",
-              "value": "={{ Math.round(Number($json.fields.Amount) * 0.18 * 100) / 100 }}",
-              "type": "number"
-            },
-            {
-              "id": "6c148e68-36a6-429e-89bd-da758b0d4e8f",
-              "name": "Total",
-              "value": "={{ Math.round(Number($json.fields.Amount) * 1.18 * 100) / 100 }}",
-              "type": "number"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "id": "f4fae154-5192-42dc-b947-c9a5a14dd5e6",
-      "name": "Calculate VAT",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        600,
-        60
-      ]
-    },
-    {
-      "parameters": {
         "authentication": "airtableTokenApi",
         "operation": "update",
         "base": {
@@ -146,7 +111,9 @@
             "id": "={{ $json.id }}",
             "VatAmount": "={{ $json.VatAmount }}",
             "Total": "={{ $json.Total }}",
-            "Status": "Validated"
+            "Status": "={{ $json.Status }}",
+            "TaxLabel": "={{ $json.TaxLabel }}",
+            "ErrorNote": "={{ $json.ErrorNote }}"
           },
           "matchingColumns": [
             "id"
@@ -191,6 +158,26 @@
               "type": "string",
               "canBeUsedToMatch": true,
               "removed": false
+            },
+            {
+              "id": "TaxLabel",
+              "displayName": "TaxLabel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ErrorNote",
+              "displayName": "ErrorNote",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
             }
           ]
         },
@@ -201,8 +188,8 @@
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
       "position": [
-        840,
-        60
+        1060,
+        40
       ],
       "credentials": {
         "airtableTokenApi": {
@@ -321,6 +308,59 @@
         "looseTypeValidation": true,
         "options": {}
       }
+    },
+    {
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "appAhuMq2Sa6r3fb4",
+          "mode": "list",
+          "cachedResultName": "AI-ERP"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl97400ZDWA5m9S6",
+          "mode": "list",
+          "cachedResultName": "TaxRules"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "d67b2819-3665-4dbf-8084-c92edf37aac2",
+      "name": "Get tax rules",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        600,
+        40
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "notes": "Reads the configurable tax rules once per run. If Airtable fails, 'Apply tax rule' falls back to IL 18%.",
+      "notesInFlow": true,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "",
+          "name": "Airtable PAT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Tax engine: pick the rule for each valid invoice by Market + TaxClass + date.\n// Fallbacks: market's 'standard' rule -> IL 18% (course brief). Unknown market -> Error (fail closed).\nconst invoices = $('Is it valid?').all();\nconst rules = $input.all().map(i => i.json || {}).filter(r => r.Jurisdiction);\nconst active = r => r.Active === true || r.Active === 'true' || r.Active === 1;\nconst newest = (a, b) => String(b.ValidFrom || '').localeCompare(String(a.ValidFrom || ''));\nfunction pick(market, cls, d) {\n  const ok = r => r.Jurisdiction === market && active(r) && (!r.ValidFrom || r.ValidFrom <= d) && (!r.ValidTo || r.ValidTo >= d);\n  return rules.filter(r => ok(r) && (r.TaxClass || 'standard') === cls).sort(newest)[0]\n      || rules.filter(r => ok(r) && (r.TaxClass || 'standard') === 'standard').sort(newest)[0];\n}\nreturn invoices.map(({ json }) => {\n  const f = json.fields || {};\n  const market = f.Market || 'IL';\n  const cls = f.TaxClass || 'standard';\n  const d = String(f.Created || new Date().toISOString()).slice(0, 10);\n  let rule = pick(market, cls, d);\n  if (!rule && market === 'IL') rule = { Rate: 0.18, Label: 'מע\"מ 18%' };\n  if (!rule) return { json: { id: json.id, Status: 'Error', ErrorNote: `אין כלל מס פעיל לשוק ${market}` } };\n  const amount = Number(f.Amount);\n  const rate = Number(rule.Rate) || 0;\n  const vat = Math.round(amount * rate * 100) / 100;\n  return { json: { id: json.id, VatAmount: vat, Total: Math.round((amount + vat) * 100) / 100, TaxLabel: rule.Label || `${Math.round(rate * 10000) / 100}%`, Status: 'Validated', ErrorNote: '' } };\n});"
+      },
+      "id": "d59f8497-b98d-44a9-8356-5756c6e9cd19",
+      "name": "Apply tax rule",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        820,
+        40
+      ]
     }
   ],
   "connections": {
@@ -339,7 +379,7 @@
       "main": [
         [
           {
-            "node": "Calculate VAT",
+            "node": "Get tax rules",
             "type": "main",
             "index": 0
           }
@@ -347,17 +387,6 @@
         [
           {
             "node": "Mark as error",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Calculate VAT": {
-      "main": [
-        [
-          {
-            "node": "Enter production queue",
             "type": "main",
             "index": 0
           }
@@ -374,6 +403,28 @@
           }
         ],
         []
+      ]
+    },
+    "Get tax rules": {
+      "main": [
+        [
+          {
+            "node": "Apply tax rule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply tax rule": {
+      "main": [
+        [
+          {
+            "node": "Enter production queue",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     }
   },

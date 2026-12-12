@@ -1,14 +1,14 @@
-Jurisdiction,TaxClass,Rate,ValidFrom,ValidTo,Label,Treatment,Notes
-IL,standard,0.17,2015-10-01,2024-12-31,"מע""מ 17%",standard,Israel VAT before 2025
-IL,standard,0.18,2025-01-01,,"מע""מ 18%",standard,Israel VAT from 01/01/2025 (per course brief)
-KE,standard,0.16,2021-01-01,,VAT 16%,standard,Kenya standard VAT (per extension thread; source: PwC tax summaries)
-KE,hearing_aid,0,2021-01-01,,VAT exempt,exempt,Kenya VAT Act First Schedule (per extension thread)
-KE,bp_monitor,0,2021-01-01,,VAT exempt (with Health CS approval),exempt_with_approval,Flag only; needs approval (per extension thread)
-CA-ON,standard,0.13,2025-01-01,,HST 13%,standard,Ontario HST (per extension thread); ValidFrom = seed start date
-CA-ON,hearing_aid,0,2025-01-01,,Zero-rated,zero_rated,Per extension thread
-CA-ON,glucose_meter,0,2025-01-01,,Zero-rated,zero_rated,Per extension thread
-US-TX,standard,0.0825,2025-01-01,,Sales tax 8.25% (Austin),standard,State 6.25% + local 2% (per extension thread)
-US-TX,hearing_aid,0,2025-01-01,,Tax exempt,exempt,Per extension thread
-US-TX,test_strips,0,2025-01-01,,Tax exempt,exempt,Per extension thread
-DE,standard,0.19,2025-01-01,,MwSt 19%,standard,Per extension thread
-DE,hearing_aid,0.07,2025-01-01,,MwSt 7% (reduced),reduced,Per extension thread
+RuleName,Jurisdiction,TaxClass,Rate,ValidFrom,ValidTo,Label,Treatment,Active,Notes
+IL · standard (until 2024),IL,standard,0.17,2015-10-01,2024-12-31,"מע""מ 17%",standard,TRUE,Israel VAT before 2025 (kept for history and date-based lookup)
+IL · standard,IL,standard,0.18,2025-01-01,,"מע""מ 18%",standard,TRUE,Israel VAT from 01/01/2025 (course brief)
+CA-ON · standard,CA-ON,standard,0.13,2025-01-01,,HST 13%,standard,TRUE,Ontario HST (5% GST + 8% provincial)
+CA-ON · hearing aid,CA-ON,hearing_aid,0,2025-01-01,,Zero-rated,zero_rated,TRUE,Zero-rated medical device
+CA-ON · glucose meter,CA-ON,glucose_meter,0,2025-01-01,,Zero-rated,zero_rated,TRUE,Zero-rated medical device
+US-TX · standard,US-TX,standard,0.0825,2025-01-01,,Sales tax 8.25% (Austin),standard,TRUE,State 6.25% + local 2%
+US-TX · hearing aid,US-TX,hearing_aid,0,2025-01-01,,Tax exempt,exempt,TRUE,
+US-TX · test strips,US-TX,test_strips,0,2025-01-01,,Tax exempt,exempt,TRUE,
+DE · standard,DE,standard,0.19,2025-01-01,,MwSt 19%,standard,TRUE,
+DE · hearing aid,DE,hearing_aid,0.07,2025-01-01,,MwSt 7% (ermäßigt),reduced,TRUE,Reduced rate for hearing aids
+KE · standard,KE,standard,0.16,2021-01-01,,VAT 16%,standard,TRUE,Kenya standard VAT (PwC tax summaries)
+KE · hearing aid,KE,hearing_aid,0,2021-01-01,,VAT exempt,exempt,TRUE,"VAT Act, First Schedule"
+KE · BP monitor,KE,bp_monitor,0,2021-01-01,,VAT exempt (with Health CS approval),exempt_with_approval,TRUE,Exempt only with Health Cabinet Secretary approval; flag for review
