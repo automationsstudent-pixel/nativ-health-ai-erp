@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI-ERP · נתיב (Nativ Health)</title>
 <style>
-  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --muted:#6b7280; --line:#e5e7eb; --accent:#2563eb; --bad:#b91c1c; --ok:#15803d; }
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --muted:#6b7280; --line:#e5e7eb; --accent:#0f766e; --bad:#b91c1c; --ok:#15803d; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: system-ui, "Segoe UI", Arial, sans-serif; background:var(--bg); color:var(--ink); }
   header { display:flex; align-items:center; gap:16px; padding:12px 20px; background:var(--card); border-bottom:1px solid var(--line); flex-wrap:wrap; }
   header h1 { font-size:18px; margin:0; }
   nav button { background:none; border:none; padding:8px 12px; cursor:pointer; font-size:14px; color:var(--muted); border-radius:6px; }
-  nav button.active { background:#eef2ff; color:var(--accent); font-weight:600; }
+  nav button.active { background:#f0fdfa; color:var(--accent); font-weight:600; }
   main { display:grid; grid-template-columns: 1fr 340px; gap:16px; padding:16px 20px; }
   @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
@@ -62,7 +62,7 @@
 
 <dialog id="settings">
   <h3 style="margin-top:0">הגדרות חיבור ל-n8n</h3>
-  <p class="muted">כתובת ה-Production URL של WF13 והמפתח הסודי שהוגדר בצומת "Key ok?". נשמרים רק בדפדפן הזה, לא בקוד ולא בגיטהאב.</p>
+  <p class="muted">כתובת ה-Production URL של WF13 והמפתח שהוגדר בצומת "Key ok?". נשמרים רק בדפדפן הזה, לא בקוד ולא בגיטהאב. מפתח הדגמה מאפשר צפייה וצ'אט בלבד, בלי יצירה או עדכון.</p>
   <label>Webhook URL<input id="cfgUrl" placeholder="https://YOUR.app.n8n.cloud/webhook/erp"></label><br><br>
   <label>מפתח<input id="cfgKey" type="password"></label><br><br>
   <div class="row"><button class="btn" onclick="saveCfg()">שמירה</button><button class="btn small" style="background:#6b7280" onclick="settings.close()">סגירה</button></div>
@@ -79,7 +79,9 @@ const HE = { InvoiceNumber:"מספר", CustomerId:"לקוח", Amount:"סכום",
   Name:"שם", Email:"מייל", Company:"חברה", Category:"קטגוריה", Price:"מחיר", InStock:"במלאי", Description:"תיאור", Title:"משימה" };
 const cache = {};
 let current = "Dashboard";
-const cfg = () => ({ url: localStorage.getItem("erpUrl") || "", key: localStorage.getItem("erpKey") || "" });
+// Default = the live Nativ Health instance; the key is never stored in this file.
+const DEFAULT_URL = "https://automationsstudent.app.n8n.cloud/webhook/erp";
+const cfg = () => ({ url: localStorage.getItem("erpUrl") || DEFAULT_URL, key: localStorage.getItem("erpKey") || "" });
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
 const ils = (n) => "₪" + Number(n || 0).toLocaleString("he-IL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -94,6 +96,7 @@ function saveCfg() {
 async function api(body) {
   const { url, key } = cfg();
   if (!url) { settings.showModal(); throw new Error("חסרה כתובת webhook"); }
+  if (!key) { settings.showModal(); throw new Error("כדי להתחבר יש להזין מפתח ב\"הגדרות חיבור\""); }
   const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, key, locale: "he" }) });
   const out = await res.json().catch(() => ({ ok: false, error: { message: "תשובה לא תקינה מהשרת (" + res.status + ")" } }));
   if (!out.ok) throw new Error(out.error?.message || "שגיאה");

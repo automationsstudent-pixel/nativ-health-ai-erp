@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## WF6 - Policies (FAQ) -> Qdrant (manual)\nDownloads docs/nativ-health-faq.md (the Nativ Health FAQ: orders, shipping to 5 markets, returns and hygiene, warranty, VAT, invoices, B2B, bot and handoff rules) from Drive and loads it into the Qdrant collection 'faq'.\nQdrant insert appends: before re-running, delete the 'faq' collection in the Qdrant dashboard so chunks don't duplicate.\nRun WF6 and WF7 once after setup; Qdrant keeps them after restarts.",
+        "content": "## WF6 - Policies (FAQ) -> Qdrant (manual)\nDownloads the Google Doc 'Nativ Health FAQ' (Drive: Nativ Health / Knowledge Base, RTL copy of docs/nativ-health-faq.md) as Markdown and loads it into the Qdrant collection 'faq'. Covers orders, shipping to 5 markets, returns and hygiene, warranty, VAT, invoices, B2B, bot and handoff rules.\nQdrant insert appends: before re-running, delete the 'faq' collection in the Qdrant dashboard so chunks don't duplicate.\nRun WF6 and WF7 once after setup; Qdrant keeps them after restarts.",
         "width": 420,
         "height": 260
       },
@@ -32,10 +32,17 @@
         "operation": "download",
         "fileId": {
           "__rl": true,
-          "value": "1jfy9jWq9bn7i5b-LmyugNIbqGgr16wrT",
+          "value": "16dOkjZQ4HSLXaOZc8Uak7Py8K1cXZPOERt63w69Vork",
           "mode": "id"
         },
-        "options": {}
+        "options": {
+          "googleFileConversion": {
+            "conversion": {
+              "docsToFormat": "text/markdown"
+            }
+          },
+          "fileName": "nativ-health-faq.md"
+        }
       },
       "id": "3ac7e9ec-3912-49ff-aa94-c6bc6e7f7715",
       "name": "Download FAQ",
@@ -113,7 +120,8 @@
             ]
           }
         },
-        "textSplittingMode": "custom"
+        "textSplittingMode": "custom",
+        "loader": "textLoader"
       },
       "id": "1dca2887-1dfd-4f32-b6f9-76ca1477e8b6",
       "name": "Load FAQ",
