@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## WF13 - App API (webhook for dashboard.html)\nPOST {action, table?, id?, payload?, locale?, key} -> {ok, data?, error?:{code,message}}.\nActions: list, create, update, chat. Unknown -> UNKNOWN_ACTION. Wrong key -> UNAUTHORIZED (secret lives in node 'Key ok?'; replace CHANGE_ME_KEY).\nAirtable errors -> 500 with a message (error handling).\nThe Airtable token lives only here, never in the browser.",
+        "content": "## WF13 - App API (webhook for dashboard.html)\nPOST {action, table?, id?, payload?, locale?, key} -> {ok, data?, error?:{code,message}}.\nActions: list, create, update, chat. Unknown -> UNKNOWN_ACTION. Wrong key -> UNAUTHORIZED. Keys live only in node 'Key ok?': owner key (repo placeholder CHANGE_ME_KEY) and a read-only demo key for reviewers (CHANGE_ME_DEMO_KEY, also in 'Can create?'/'Can update?'); demo-key writes -> 403 READ_ONLY.\nAirtable errors -> 500 with a message (error handling).\nThe Airtable token lives only here, never in the browser.",
         "width": 520,
         "height": 280
       },
@@ -43,12 +43,21 @@
             "typeValidation": "loose",
             "version": 2
           },
-          "combinator": "and",
+          "combinator": "or",
           "conditions": [
             {
               "id": "7fec1cea-3a62-4eb2-8029-458860a3efe7",
               "leftValue": "={{ $json.body.key }}",
               "rightValue": "CHANGE_ME_KEY",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "b3d1c0de-0d3e-4f1a-9a77-5e0d2c1f9a01",
+              "leftValue": "={{ $json.body.key }}",
+              "rightValue": "CHANGE_ME_DEMO_KEY",
               "operator": {
                 "type": "string",
                 "operation": "equals"
@@ -836,6 +845,93 @@
         700,
         560
       ]
+    },
+    {
+      "id": "c1a2b3c4-1111-4a5b-8c9d-000000000001",
+      "name": "Can create?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        -96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1a2b3c4-1111-4a5b-8c9d-000000000001",
+              "leftValue": "={{ $('Request').item.json.body.key !== 'CHANGE_ME_DEMO_KEY' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "c1a2b3c4-1111-4a5b-8c9d-000000000002",
+      "name": "Can update?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        352
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1a2b3c4-1111-4a5b-8c9d-000000000002",
+              "leftValue": "={{ $('Request').item.json.body.key !== 'CHANGE_ME_DEMO_KEY' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "c1a2b3c4-1111-4a5b-8c9d-000000000003",
+      "name": "Read-only key",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        992,
+        128
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: { code: \"READ_ONLY\", message: \"מפתח ההדגמה מאפשר צפייה וצ'אט בלבד\" } } }}",
+        "options": {
+          "responseCode": 403
+        }
+      }
     }
   ],
   "connections": {
@@ -879,14 +975,14 @@
         ],
         [
           {
-            "node": "Create allowed?",
+            "node": "Can create?",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Update allowed?",
+            "node": "Can update?",
             "type": "main",
             "index": 0
           }
@@ -1115,6 +1211,42 @@
         [
           {
             "node": "Chat failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Can create?": {
+      "main": [
+        [
+          {
+            "node": "Create allowed?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read-only key",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Can update?": {
+      "main": [
+        [
+          {
+            "node": "Update allowed?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read-only key",
             "type": "main",
             "index": 0
           }

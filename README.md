@@ -4,6 +4,8 @@ Final project for the John Bryce **AI & Automations** course (53500).
 An AI-powered mini ERP for **Nativ Health** (נתיב), a fictional Israeli importer of electronic home-health devices (blood pressure monitors, glucose meters, oximeters, thermometers, hearing aids and more). Its mission is to close gaps in access to care, at home and abroad: *"A path to care, wherever you live."*
 Airtable is the database, n8n Cloud runs the automations, three AI agents talk to the owner, customers and leads, and a single-file admin app manages everything through one webhook.
 
+**Live admin app:** https://automationsstudent-pixel.github.io/nativ-health-ai-erp/ (it asks for a key under *הגדרות חיבור*; the key is not in this repo, see [Admin app](#admin-app-dashboardhtml)).
+
 > The business plays the role of the store in the course brief. The demo catalog is 8 home-health devices (`data/Products.csv`). The support bot's knowledge base is the Nativ Health FAQ (`docs/nativ-health-faq.md`, 134 questions in Hebrew plus an English summary), written for this business: home-health devices, shipping to five markets, hygiene rules for returns, warranty per device and no medical advice. This release (`v1.0-course`) is the graded course core. A later version extends the same engine to several markets (Israel, Canada, US, Europe, Kenya) as tax data only.
 
 ## Try the bots
@@ -12,7 +14,7 @@ Airtable is the database, n8n Cloud runs the automations, three AI agents talk t
 |---|---|
 | [@NativHealth_Support_bot](https://t.me/NativHealth_Support_bot) | [@NativHealth_Manager_bot](https://t.me/NativHealth_Manager_bot) |
 | <img src="docs/bots/qr-support-bot.png" width="220" alt="QR code for @NativHealth_Support_bot"> | <img src="docs/bots/qr-manager-bot.png" width="220" alt="QR code for @NativHealth_Manager_bot"> |
-| Open to anyone. Ask about shipping, returns, warranty or products, in Hebrew or English. Write "נציג" or "agent" to reach a human. | Answers only the owner's Telegram account. Anyone else gets "אין הרשאה" (no access). |
+| Open to anyone. Ask about shipping, returns, warranty or products, in Hebrew or English. Ask for a human ("נציג", "אפשר לדבר עם נציג", "talk to a human") to get one. | Answers only the owner's Telegram account. Anyone else gets "אין הרשאה" (no access). |
 
 The bots run on the live n8n Cloud instance, so they answer only while the workflows are published.
 
@@ -35,9 +37,9 @@ _Screenshots of the workflows, the Airtable base, the bots and the app go in [`d
                     │  POST {action, table, id, payload, key}
                     ▼
  Telegram #1 ──► WF9 Manager agent        WF13 App API ──► Airtable (Invoices, Leads, Products, Tasks)
- Telegram #2 ──► WF5 Customer service RAG ──► Qdrant (faq, catalog)  ◄── WF6 FAQ, WF7 Products
+ Telegram #2 ──► WF5 Customer service RAG ──► Qdrant (faq, nativ_catalog)  ◄── WF6 FAQ, WF7 Products
  Gmail      ◄──► WF4a cold email / WF4b replies (Sales agent)
- Airtable new invoice ─► WF1 validate + VAT ─► queue ─► WF8 numbered HTML invoice ─► Google Drive
+ Airtable new invoice ─► WF1 validate + VAT ─► queue ─► WF8 numbered PDF invoice ─► Google Drive
  Airtable new lead    ─► WF3 validate + de-duplicate ─► WF4a
  Any crash ─► WF-ERR error workflow ─► Telegram alert + Airtable task
 ```
@@ -50,13 +52,15 @@ _Screenshots of the workflows, the Airtable base, the bots and the app go in [`d
 | WF3 - Lead intake and dedupe | Airtable: new row in Leads | Loops leads one by one, validates the email, finds the same email in another row (case-insensitive) | `Invalid` / `Duplicate` / `New` |
 | WF4a - Sales cold email | Every 3 hours | Takes ONE `New` lead, Sales agent writes a Hebrew email with up to 2 in-stock catalog products, Gmail sends it in the branded RTL HTML template (`templates/sales-email.html`), lead → `Contacted` | Gmail retries 3×, then `Status=Error` + `ErrorNote` |
 | WF4b - Sales check replies | Every 30 minutes | Looks for replies from `Contacted` leads, agent classifies `Interested` / `Not Interested` / `Question` and answers politely in the same branded template | Gmail retries 3× |
-| WF5 - Customer service bot | Telegram #2 | RAG agent over Qdrant (`faq` = Nativ Health FAQ, `catalog` = products), memory per chat, answers in the customer's language | Handoff to a human (keyword or `[HANDOFF]`) → Airtable task + owner alert; agent failure → polite fallback |
-| WF6 - Policies to vector store | Manual | Loads `docs/nativ-health-faq.md` (from Drive) into Qdrant collection `faq` | |
-| WF7 - Products to vector store | Manual | Loads every Airtable product into Qdrant collection `catalog` | |
-| WF8 - Issue invoice to Drive | Every 5 minutes | Takes ONE `Validated` invoice (queue, so numbers never collide), gives it the next running number, renders the Hebrew RTL template, uploads to Google Drive, saves the link, `Status=Issued` | Drive retries 3×, then `Status=Error` + `ErrorNote` |
+| WF5 - Customer service bot | Telegram #2 | RAG agent over Qdrant (`faq` = Nativ Health FAQ, `nativ_catalog` = products), memory per chat, answers in the customer's language | Handoff to a human (explicit request such as "נציג" / "talk to a human", or the agent's `[HANDOFF]`) → Airtable task + owner alert; agent failure → polite fallback |
+| WF6 - Policies to vector store | Manual | Downloads the Google Doc *Nativ Health FAQ* (Drive: `Nativ Health / Knowledge Base`, an RTL copy of `docs/nativ-health-faq.md`) as Markdown and loads it into Qdrant collection `faq` | |
+| WF7 - Products to vector store | Manual | Loads every Airtable product into Qdrant collection `nativ_catalog` | |
+| WF8 - Issue invoice to Drive | Every 5 minutes | Takes ONE `Validated` invoice without a number (queue, oldest first, so numbers are chronological and never collide), gives it the next running number, renders the branded Hebrew RTL template, converts it to PDF (temporary Google Doc → Drive export), uploads `invoice-N.pdf` to the Drive folder `Nativ Health / Invoices`, saves the link, `Status=Issued` | Google Doc, PDF export and Drive upload retry 3×, then `Status=Error` + `ErrorNote` |
 | WF9 - Manager bot | Telegram #1 | Owner-only. Summarizes the last 100 invoices by status, agent answers revenue / unpaid questions in Hebrew | Non-owner chat → "no access" |
-| WF13 - App API | Webhook `POST /webhook/erp` | Backend of the admin app: `list`, `create`, `update`, `chat` | Bad key → 401, bad table → 400, unknown action → 400, Airtable/agent failure → 500 JSON |
+| WF13 - App API | Webhook `POST /webhook/erp` | Backend of the admin app: `list`, `create`, `update`, `chat` | Bad key → 401, write with the read-only demo key → 403, bad table → 400, unknown action → 400, Airtable/agent failure → 500 JSON |
 | WF-ERR - Error handler | Error Trigger | Error workflow of every other workflow: Telegram alert to the owner + task in Airtable | Telegram failure doesn't stop the task |
+
+All workflows are published (active) except WF6 and WF7. Those two are manual, one-time loaders that fill Qdrant: they have a manual trigger and no schedule, so there is nothing to publish. Run each once after setup.
 
 ## The three agents
 
@@ -77,28 +81,39 @@ Base `AI-ERP`, field names exactly as in the brief, plus `ErrorNote` on Invoices
 
 ## Admin app (`dashboard.html`)
 
-A single HTML file, no build step. Open it in a browser, click the settings button and paste the WF13 production URL and the key. It never holds the Airtable token: every read and write goes through WF13.
+A single HTML file, no build step, hosted on GitHub Pages: **https://automationsstudent-pixel.github.io/nativ-health-ai-erp/** (`index.html` redirects to `dashboard.html`). It is already pointed at the live WF13 webhook; open *הגדרות חיבור* and enter a key. The key is kept only in that browser's localStorage, never in the page or the repo. It never holds the Airtable token: every read and write goes through WF13.
+
+Two keys exist, both only inside the n8n node *Key ok?*: the owner key (full access) and a **read-only demo key** for reviewers (dashboard and chat work, create/update get `403 READ_ONLY`). The demo key is sent with the submission email, not published here.
+
+To run your own copy, open `dashboard.html` locally or on any static host and change the webhook URL in the same dialog.
 
 API contract: request `{ action, table?, id?, payload?, locale?, key }`, response `{ ok, data?, error?: { code, message } }`. Chat replies come back in `data.reply`.
 
 ## Folders
 
 - `workflows/` n8n exports (import with *Workflow → Import from File*)
-- `templates/invoice.html` Hebrew RTL invoice template used by WF8
+- `templates/invoice.html` branded Hebrew RTL invoice template used by WF8 (`{{NUMBER}}`, `{{DATE}}`, `{{CUSTOMER}}`, `{{AMOUNT}}`, `{{VAT}}`, `{{TOTAL}}` are filled by the workflow; preview: `docs/screenshots/invoice-preview.png`)
 - `templates/sales-email.html` branded Hebrew RTL email template used by WF4a/WF4b (`{{BODY}}` is filled by the workflow)
 - `data/Products.csv` the 8 demo home-health products (import into the Products table)
-- `docs/nativ-health-faq.md` RAG source: the Nativ Health FAQ loaded by WF6 (upload it to your Drive and set its file id in WF6 *Download FAQ*)
+- `docs/nativ-health-faq.md` RAG source: the Nativ Health FAQ. WF6 reads its RTL Google Doc copy from Drive (to reproduce: import it into Google Docs and set the Doc id in WF6 *Download FAQ*)
 - `data/TaxRules.csv` tax rates per jurisdiction for the next version (not wired in v1)
-- `dashboard.html` admin app
+- `dashboard.html` admin app, `index.html` GitHub Pages entry (redirects to the app)
+
+## Google Drive layout
+
+Everything the automations write lives in the project account's Drive under one folder:
+
+- `Nativ Health/Invoices/` invoice PDFs from WF8 (`invoice-1001.pdf`, …)
+- `Nativ Health/Knowledge Base/` *Nativ Health FAQ* (Google Doc, right-to-left), the source WF6 loads into Qdrant
 
 ## Setup
 
 1. Create the Airtable base with the four tables above and a Personal Access Token (`data.records:read`, `data.records:write`, `schema.bases:read`).
 2. In n8n create credentials: Airtable PAT, Google Gemini (API key from [Google AI Studio](https://aistudio.google.com/apikey), the free tier is enough), Qdrant, Telegram (two bots), Gmail OAuth2, Google Drive OAuth2.
 3. Import the JSON files, pick your base and credentials in each red node.
-4. Replace the placeholders: `123456789` = owner's Telegram chat id (WF-ERR, WF5, WF9), `CHANGE_ME_KEY` = your app key (WF13). WF8 uploads to the Drive root unless you pick a folder.
+4. Replace the placeholders: `123456789` = owner's Telegram chat id (WF-ERR, WF5, WF9), `CHANGE_ME_KEY` = your app key and `CHANGE_ME_DEMO_KEY` = a read-only key for reviewers (WF13). In WF8 *Upload to Drive* pick your own invoices folder.
 5. In every workflow set *Settings → Error Workflow* to **WF-ERR - Error handler**, and publish WF-ERR itself. On this n8n Cloud version the error workflow did not fire until it was published.
-6. Run WF7 and WF6 once to fill Qdrant (n8n creates the collections with the Gemini embedding size; if you switch embedding models, delete the `faq` and `catalog` collections first), then activate WF1, WF3, WF5, WF8, WF9, WF13 (and WF4a/WF4b when you're ready to send real emails). Before turning on WF4a, make sure every lead with `Status=New` is a real address you mean to email: the demo leads here use `example.com` and were moved to `Status=Demo`.
+6. Run WF7 and WF6 once each to fill Qdrant (a second run appends duplicate chunks, so delete the collection in the Qdrant dashboard before re-running; n8n creates the collections with the Gemini embedding size; if you switch embedding models, delete the `faq` and `nativ_catalog` collections first), then activate WF1, WF3, WF5, WF8, WF9, WF13 (and WF4a/WF4b when you're ready to send real emails). Before turning on WF4a, make sure every lead with `Status=New` is a real address you mean to email: the demo leads here use `example.com` and were moved to `Status=Demo`.
 
 Never commit real chat ids, keys or tokens: export, then put the placeholders back.
 

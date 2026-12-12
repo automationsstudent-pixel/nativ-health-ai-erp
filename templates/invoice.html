@@ -1,16 +1,60 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl"><head><meta charset="utf-8"><title>חשבונית מס {{ (Number($json.InvoiceNumber) || 1000) + 1 }}</title>
-<style>body{font-family:Arial,sans-serif;max-width:760px;margin:24px auto;color:#222}h1{margin:0}table{width:100%;border-collapse:collapse;margin-top:16px}td,th{border:1px solid #ccc;padding:8px;text-align:right}.tot td{font-weight:bold}.muted{color:#666;font-size:13px}</style></head>
-<body>
-<h1>נתיב (Nativ Health) בע"מ</h1>
-<div class="muted">עוסק מורשה / ח.פ 515-678-923 · רחוב הברזל 30, תל אביב · 03-555-1234 · billing@nativhealth.example</div>
-<h2>חשבונית מס מספר {{ (Number($json.InvoiceNumber) || 1000) + 1 }} (מקור)</h2>
-<p>תאריך: {{ $now.setZone('Asia/Jerusalem').toFormat('dd/MM/yyyy') }}<br>לכבוד: לקוח {{ $('Next in queue').item.json.CustomerId }}</p>
-<table>
-<tr><th>תיאור</th><th>סכום (₪)</th></tr>
-<tr><td>סכום לפני מע"מ</td><td>{{ Number($('Next in queue').item.json.Amount).toFixed(2) }}</td></tr>
-<tr><td>מע"מ 18%</td><td>{{ Number($('Next in queue').item.json.VatAmount).toFixed(2) }}</td></tr>
-<tr class="tot"><td>סה"כ לתשלום</td><td>{{ Number($('Next in queue').item.json.Total).toFixed(2) }}</td></tr>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><title>חשבונית מס {{NUMBER}}</title></head>
+<body dir="rtl" style="font-family:Arial,Helvetica,sans-serif;color:#1f2933;">
+<table dir="rtl" width="100%" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;">
+<tr>
+<td dir="rtl" style="background-color:#0f766e;border:1px solid #0f766e;padding:18px 22px;text-align:right;vertical-align:middle;width:64%;">
+<p dir="rtl" style="margin:0;font-size:20pt;font-weight:bold;color:#ffffff;text-align:right;">נתיב · Nativ Health</p>
+<p dir="rtl" style="margin:4px 0 0 0;font-size:10pt;color:#ccfbf1;text-align:right;">מכשירי בריאות לבית</p>
+<p dir="ltr" style="margin:2px 0 0 0;font-size:10pt;color:#ccfbf1;text-align:right;">A path to care, wherever you live</p>
+</td>
+<td dir="rtl" style="background-color:#0f766e;border:1px solid #0f766e;padding:18px 22px;text-align:left;vertical-align:middle;width:36%;">
+<p dir="rtl" style="margin:0;font-size:18pt;font-weight:bold;color:#ffffff;text-align:left;">חשבונית מס</p>
+<p dir="rtl" style="margin:4px 0 0 0;font-size:12pt;color:#ccfbf1;text-align:left;">מס' {{NUMBER}} · מקור</p>
+</td>
+</tr>
 </table>
-<p class="muted">מסמך ממוחשב שהופק אוטומטית במערכת AI-ERP.</p>
+<p dir="rtl" style="margin:10px 0 0 0;font-size:9pt;color:#64748b;text-align:right;">נתיב (Nativ Health) בע"מ · ע.מ / ח.פ 515-678-923 · רחוב הברזל 30, תל אביב · 03-555-1234 · billing@nativhealth.example</p>
+<p style="margin:0;font-size:6pt;">&nbsp;</p>
+<table dir="rtl" width="100%" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;">
+<tr>
+<td dir="rtl" style="background-color:#f0fdfa;border:1px solid #99f6e4;padding:10px 14px;text-align:right;vertical-align:top;width:50%;">
+<p dir="rtl" style="margin:0;font-size:9pt;color:#0f766e;font-weight:bold;text-align:right;">לכבוד</p>
+<p dir="rtl" style="margin:2px 0 0 0;font-size:12pt;text-align:right;">לקוח {{CUSTOMER}}</p>
+</td>
+<td dir="rtl" style="background-color:#f0fdfa;border:1px solid #99f6e4;padding:10px 14px;text-align:right;vertical-align:top;width:50%;">
+<p dir="rtl" style="margin:0;font-size:9pt;color:#0f766e;font-weight:bold;text-align:right;">תאריך הפקה</p>
+<p dir="rtl" style="margin:2px 0 0 0;font-size:12pt;text-align:right;">{{DATE}}</p>
+</td>
+</tr>
+</table>
+<p style="margin:0;font-size:6pt;">&nbsp;</p>
+<table dir="rtl" width="100%" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;">
+<tr>
+<td dir="rtl" style="background-color:#0f766e;border:1px solid #0f766e;padding:8px 14px;text-align:right;"><p dir="rtl" style="margin:0;font-size:10pt;font-weight:bold;color:#ffffff;text-align:right;">פירוט</p></td>
+<td dir="rtl" style="background-color:#0f766e;border:1px solid #0f766e;padding:8px 14px;text-align:left;width:32%;"><p dir="rtl" style="margin:0;font-size:10pt;font-weight:bold;color:#ffffff;text-align:left;">סכום (₪)</p></td>
+</tr>
+<tr>
+<td dir="rtl" style="border:1px solid #e2e8f0;padding:8px 14px;text-align:right;"><p dir="rtl" style="margin:0;font-size:11pt;text-align:right;">מכשירי בריאות לבית, לפי הזמנה</p></td>
+<td dir="rtl" style="border:1px solid #e2e8f0;padding:8px 14px;text-align:left;"><p dir="ltr" style="margin:0;font-size:11pt;text-align:left;">{{AMOUNT}}</p></td>
+</tr>
+<tr>
+<td dir="rtl" style="border:1px solid #e2e8f0;padding:8px 14px;text-align:right;"><p dir="rtl" style="margin:0;font-size:11pt;color:#475569;text-align:right;">סכום לפני מע"מ</p></td>
+<td dir="rtl" style="border:1px solid #e2e8f0;padding:8px 14px;text-align:left;"><p dir="ltr" style="margin:0;font-size:11pt;color:#475569;text-align:left;">{{AMOUNT}}</p></td>
+</tr>
+<tr>
+<td dir="rtl" style="border:1px solid #e2e8f0;padding:8px 14px;text-align:right;"><p dir="rtl" style="margin:0;font-size:11pt;color:#475569;text-align:right;">מע"מ 18%</p></td>
+<td dir="rtl" style="border:1px solid #e2e8f0;padding:8px 14px;text-align:left;"><p dir="ltr" style="margin:0;font-size:11pt;color:#475569;text-align:left;">{{VAT}}</p></td>
+</tr>
+<tr>
+<td dir="rtl" style="background-color:#f0fdfa;border:1px solid #99f6e4;padding:10px 14px;text-align:right;"><p dir="rtl" style="margin:0;font-size:13pt;font-weight:bold;color:#0f766e;text-align:right;">סה"כ לתשלום</p></td>
+<td dir="rtl" style="background-color:#f0fdfa;border:1px solid #99f6e4;padding:10px 14px;text-align:left;"><p dir="ltr" style="margin:0;font-size:13pt;font-weight:bold;color:#0f766e;text-align:left;">₪ {{TOTAL}}</p></td>
+</tr>
+</table>
+<p style="margin:0;font-size:10pt;">&nbsp;</p>
+<p dir="rtl" style="margin:0;font-size:10pt;color:#1f2933;text-align:right;">תודה שבחרתם בנתיב. לשאלות על החשבונית: billing@nativhealth.example · 03-555-1234</p>
+<p style="margin:0;font-size:10pt;">&nbsp;</p>
+<table dir="rtl" width="100%" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;">
+<tr><td dir="rtl" style="background-color:#0f766e;border:1px solid #0f766e;padding:8px 14px;text-align:right;"><p dir="rtl" style="margin:0;font-size:8pt;color:#ffffff;text-align:right;">מסמך ממוחשב שהופק אוטומטית במערכת AI-ERP של נתיב. מספרי החשבוניות רצים לפי סדר ההפקה.</p></td></tr>
+</table>
 </body></html>

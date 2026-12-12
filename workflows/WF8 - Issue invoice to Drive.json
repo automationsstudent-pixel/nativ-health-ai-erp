@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## WF8 - Issue invoice document -> Google Drive\nEvery 5 minutes takes ONE Validated invoice (the queue), gives it the next running number,\nbuilds the Hebrew RTL HTML (template in node 'Build HTML'), uploads to Drive, saves the link in PdfUrl.\nUpload failure: 3 retries, then Status=Error (error handling #2).\nNeeds: Airtable PAT, Google Drive, a Drive folder 'ERP Invoices'.",
+        "content": "## WF8 - Issue invoice PDF -> Google Drive\nEvery 5 minutes takes ONE Validated invoice without a number (the queue, oldest Created first) and gives it the next running number.\nBuilds the branded Hebrew RTL invoice (template in node 'Build HTML' = templates/invoice.html), converts it to a temporary Google Doc, exports it as PDF, uploads invoice-N.pdf to Drive, saves the link in PdfUrl and deletes the temporary Doc.\nAn invoice that already has a number is never renumbered, so numbers stay chronological.\nFailure (3 retries) -> Status=Error + ErrorNote (error handling #2).\nNeeds: Airtable PAT, Google Drive. Files go to My Drive root.",
         "width": 460,
         "height": 280
       },
@@ -52,7 +52,7 @@
           "mode": "list",
           "cachedResultName": "Invoices"
         },
-        "filterByFormula": "{Status} = 'Validated'",
+        "filterByFormula": "AND({Status} = 'Validated', {InvoiceNumber} = '')",
         "returnAll": false,
         "limit": 1,
         "options": {},
@@ -184,13 +184,13 @@
             {
               "id": "690d3c23-007b-410f-a328-bc019f7b5e66",
               "name": "fileName",
-              "value": "=invoice-{{ (Number($json.InvoiceNumber) || 1000) + 1 }}.html",
+              "value": "=invoice-{{ (Number($json.InvoiceNumber) || 1000) + 1 }}.pdf",
               "type": "string"
             },
             {
               "id": "eb66cb0c-bfce-4140-923f-f407535134b0",
               "name": "html",
-              "value": "=<!DOCTYPE html>\n<html lang=\"he\" dir=\"rtl\"><head><meta charset=\"utf-8\"><title>חשבונית מס {{ (Number($json.InvoiceNumber) || 1000) + 1 }}</title>\n<style>body{font-family:Arial,sans-serif;max-width:760px;margin:24px auto;color:#222}h1{margin:0}table{width:100%;border-collapse:collapse;margin-top:16px}td,th{border:1px solid #ccc;padding:8px;text-align:right}.tot td{font-weight:bold}.muted{color:#666;font-size:13px}</style></head>\n<body>\n<h1>נתיב (Nativ Health) בע\"מ</h1>\n<div class=\"muted\">עוסק מורשה / ח.פ 515-678-923 · רחוב הברזל 30, תל אביב · 03-555-1234 · billing@nativhealth.example</div>\n<h2>חשבונית מס מספר {{ (Number($json.InvoiceNumber) || 1000) + 1 }} (מקור)</h2>\n<p>תאריך: {{ $now.setZone('Asia/Jerusalem').toFormat('dd/MM/yyyy') }}<br>לכבוד: לקוח {{ $('Next in queue').item.json.CustomerId }}</p>\n<table>\n<tr><th>תיאור</th><th>סכום (₪)</th></tr>\n<tr><td>סכום לפני מע\"מ</td><td>{{ Number($('Next in queue').item.json.Amount).toFixed(2) }}</td></tr>\n<tr><td>מע\"מ 18%</td><td>{{ Number($('Next in queue').item.json.VatAmount).toFixed(2) }}</td></tr>\n<tr class=\"tot\"><td>סה\"כ לתשלום</td><td>{{ Number($('Next in queue').item.json.Total).toFixed(2) }}</td></tr>\n</table>\n<p class=\"muted\">מסמך ממוחשב שהופק אוטומטית במערכת AI-ERP.</p>\n</body></html>\n",
+              "value": "=<!DOCTYPE html>\n<html lang=\"he\" dir=\"rtl\"><head><meta charset=\"utf-8\"><title>חשבונית מס {{ (Number($json.InvoiceNumber) || 1000) + 1 }}</title></head>\n<body dir=\"rtl\" style=\"font-family:Arial,Helvetica,sans-serif;color:#1f2933;\">\n<table dir=\"rtl\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"width:100%;border-collapse:collapse;\">\n<tr>\n<td dir=\"rtl\" style=\"background-color:#0f766e;border:1px solid #0f766e;padding:18px 22px;text-align:right;vertical-align:middle;width:64%;\">\n<p dir=\"rtl\" style=\"margin:0;font-size:20pt;font-weight:bold;color:#ffffff;text-align:right;\">נתיב · Nativ Health</p>\n<p dir=\"rtl\" style=\"margin:4px 0 0 0;font-size:10pt;color:#ccfbf1;text-align:right;\">מכשירי בריאות לבית</p>\n<p dir=\"ltr\" style=\"margin:2px 0 0 0;font-size:10pt;color:#ccfbf1;text-align:right;\">A path to care, wherever you live</p>\n</td>\n<td dir=\"rtl\" style=\"background-color:#0f766e;border:1px solid #0f766e;padding:18px 22px;text-align:left;vertical-align:middle;width:36%;\">\n<p dir=\"rtl\" style=\"margin:0;font-size:18pt;font-weight:bold;color:#ffffff;text-align:left;\">חשבונית מס</p>\n<p dir=\"rtl\" style=\"margin:4px 0 0 0;font-size:12pt;color:#ccfbf1;text-align:left;\">מס' {{ (Number($json.InvoiceNumber) || 1000) + 1 }} · מקור</p>\n</td>\n</tr>\n</table>\n<p dir=\"rtl\" style=\"margin:10px 0 0 0;font-size:9pt;color:#64748b;text-align:right;\">נתיב (Nativ Health) בע\"מ · ע.מ / ח.פ 515-678-923 · רחוב הברזל 30, תל אביב · 03-555-1234 · billing@nativhealth.example</p>\n<p style=\"margin:0;font-size:6pt;\">&nbsp;</p>\n<table dir=\"rtl\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"width:100%;border-collapse:collapse;\">\n<tr>\n<td dir=\"rtl\" style=\"background-color:#f0fdfa;border:1px solid #99f6e4;padding:10px 14px;text-align:right;vertical-align:top;width:50%;\">\n<p dir=\"rtl\" style=\"margin:0;font-size:9pt;color:#0f766e;font-weight:bold;text-align:right;\">לכבוד</p>\n<p dir=\"rtl\" style=\"margin:2px 0 0 0;font-size:12pt;text-align:right;\">לקוח {{ $('Next in queue').item.json.CustomerId }}</p>\n</td>\n<td dir=\"rtl\" style=\"background-color:#f0fdfa;border:1px solid #99f6e4;padding:10px 14px;text-align:right;vertical-align:top;width:50%;\">\n<p dir=\"rtl\" style=\"margin:0;font-size:9pt;color:#0f766e;font-weight:bold;text-align:right;\">תאריך הפקה</p>\n<p dir=\"rtl\" style=\"margin:2px 0 0 0;font-size:12pt;text-align:right;\">{{ $now.setZone('Asia/Jerusalem').toFormat('dd/MM/yyyy') }}</p>\n</td>\n</tr>\n</table>\n<p style=\"margin:0;font-size:6pt;\">&nbsp;</p>\n<table dir=\"rtl\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"width:100%;border-collapse:collapse;\">\n<tr>\n<td dir=\"rtl\" style=\"background-color:#0f766e;border:1px solid #0f766e;padding:8px 14px;text-align:right;\"><p dir=\"rtl\" style=\"margin:0;font-size:10pt;font-weight:bold;color:#ffffff;text-align:right;\">פירוט</p></td>\n<td dir=\"rtl\" style=\"background-color:#0f766e;border:1px solid #0f766e;padding:8px 14px;text-align:left;width:32%;\"><p dir=\"rtl\" style=\"margin:0;font-size:10pt;font-weight:bold;color:#ffffff;text-align:left;\">סכום (₪)</p></td>\n</tr>\n<tr>\n<td dir=\"rtl\" style=\"border:1px solid #e2e8f0;padding:8px 14px;text-align:right;\"><p dir=\"rtl\" style=\"margin:0;font-size:11pt;text-align:right;\">מכשירי בריאות לבית, לפי הזמנה</p></td>\n<td dir=\"rtl\" style=\"border:1px solid #e2e8f0;padding:8px 14px;text-align:left;\"><p dir=\"ltr\" style=\"margin:0;font-size:11pt;text-align:left;\">{{ Number($('Next in queue').item.json.Amount || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) }}</p></td>\n</tr>\n<tr>\n<td dir=\"rtl\" style=\"border:1px solid #e2e8f0;padding:8px 14px;text-align:right;\"><p dir=\"rtl\" style=\"margin:0;font-size:11pt;color:#475569;text-align:right;\">סכום לפני מע\"מ</p></td>\n<td dir=\"rtl\" style=\"border:1px solid #e2e8f0;padding:8px 14px;text-align:left;\"><p dir=\"ltr\" style=\"margin:0;font-size:11pt;color:#475569;text-align:left;\">{{ Number($('Next in queue').item.json.Amount || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) }}</p></td>\n</tr>\n<tr>\n<td dir=\"rtl\" style=\"border:1px solid #e2e8f0;padding:8px 14px;text-align:right;\"><p dir=\"rtl\" style=\"margin:0;font-size:11pt;color:#475569;text-align:right;\">מע\"מ 18%</p></td>\n<td dir=\"rtl\" style=\"border:1px solid #e2e8f0;padding:8px 14px;text-align:left;\"><p dir=\"ltr\" style=\"margin:0;font-size:11pt;color:#475569;text-align:left;\">{{ Number($('Next in queue').item.json.VatAmount || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) }}</p></td>\n</tr>\n<tr>\n<td dir=\"rtl\" style=\"background-color:#f0fdfa;border:1px solid #99f6e4;padding:10px 14px;text-align:right;\"><p dir=\"rtl\" style=\"margin:0;font-size:13pt;font-weight:bold;color:#0f766e;text-align:right;\">סה\"כ לתשלום</p></td>\n<td dir=\"rtl\" style=\"background-color:#f0fdfa;border:1px solid #99f6e4;padding:10px 14px;text-align:left;\"><p dir=\"ltr\" style=\"margin:0;font-size:13pt;font-weight:bold;color:#0f766e;text-align:left;\">₪ {{ Number($('Next in queue').item.json.Total || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) }}</p></td>\n</tr>\n</table>\n<p style=\"margin:0;font-size:10pt;\">&nbsp;</p>\n<p dir=\"rtl\" style=\"margin:0;font-size:10pt;color:#1f2933;text-align:right;\">תודה שבחרתם בנתיב. לשאלות על החשבונית: billing@nativhealth.example · 03-555-1234</p>\n<p style=\"margin:0;font-size:10pt;\">&nbsp;</p>\n<table dir=\"rtl\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"width:100%;border-collapse:collapse;\">\n<tr><td dir=\"rtl\" style=\"background-color:#0f766e;border:1px solid #0f766e;padding:8px 14px;text-align:right;\"><p dir=\"rtl\" style=\"margin:0;font-size:8pt;color:#ffffff;text-align:right;\">מסמך ממוחשב שהופק אוטומטית במערכת AI-ERP של נתיב. מספרי החשבוניות רצים לפי סדר ההפקה.</p></td></tr>\n</table>\n</body></html>\n",
               "type": "string"
             }
           ]
@@ -208,24 +208,6 @@
     },
     {
       "parameters": {
-        "operation": "toText",
-        "sourceProperty": "html",
-        "options": {
-          "fileName": "={{ $json.fileName }}",
-          "encoding": "utf8"
-        }
-      },
-      "id": "231f696d-f2ef-42bd-9c04-3a3c40efe6c7",
-      "name": "Convert to File",
-      "type": "n8n-nodes-base.convertToFile",
-      "typeVersion": 1.1,
-      "position": [
-        1100,
-        -100
-      ]
-    },
-    {
-      "parameters": {
         "name": "={{ $('Build HTML').item.json.fileName }}",
         "driveId": {
           "__rl": true,
@@ -234,9 +216,8 @@
         },
         "folderId": {
           "__rl": true,
-          "value": "root",
-          "mode": "list",
-          "cachedResultName": "/ (Root folder)"
+          "value": "1cWE1v4K80tlU1yAD0DSvmz_sZCuNZgra",
+          "mode": "id"
         },
         "options": {}
       },
@@ -245,7 +226,7 @@
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
       "position": [
-        1320,
+        1540,
         -100
       ],
       "credentials": {
@@ -336,7 +317,7 @@
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
       "position": [
-        1560,
+        1780,
         -200
       ],
       "credentials": {
@@ -367,7 +348,7 @@
           "value": {
             "id": "={{ $('Build HTML').item.json.recordId }}",
             "Status": "Error",
-            "ErrorNote": "=העלאה לדרייב נכשלה: {{ $json.error?.message || '' }}"
+            "ErrorNote": "=הפקת ה-PDF או ההעלאה לדרייב נכשלה: {{ $json.error?.message || '' }}"
           },
           "matchingColumns": [
             "id"
@@ -412,8 +393,8 @@
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
       "position": [
-        1560,
-        0
+        1780,
+        60
       ],
       "credentials": {
         "airtableTokenApi": {
@@ -421,6 +402,95 @@
           "name": "Airtable PAT"
         }
       }
+    },
+    {
+      "name": "Make Google Doc",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        -100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "multipart/related; boundary=nativ_inv_boundary",
+        "body": "={{ '--nativ_inv_boundary\\r\\nContent-Type: application/json; charset=UTF-8\\r\\n\\r\\n' + JSON.stringify({ name: 'tmp-' + $json.fileName.replace('.pdf', ''), mimeType: 'application/vnd.google-apps.document' }) + '\\r\\n--nativ_inv_boundary\\r\\nContent-Type: text/html; charset=UTF-8\\r\\n\\r\\n' + $json.html + '\\r\\n--nativ_inv_boundary--' }}",
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive account"
+        }
+      },
+      "id": "19962ca0-f791-5405-9f2c-e718fbac3fa1",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Export PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        -100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://www.googleapis.com/drive/v3/files/{{ $json.id }}/export?mimeType=application/pdf",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive account"
+        }
+      },
+      "id": "d5ec80e6-e795-5463-8645-d06058216b80",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Delete temp doc",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2000,
+        -200
+      ],
+      "parameters": {
+        "method": "DELETE",
+        "url": "=https://www.googleapis.com/drive/v3/files/{{ $('Make Google Doc').item.json.id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive account"
+        }
+      },
+      "id": "5f828c04-66a4-5ea2-bbe4-13582adb0e65",
+      "onError": "continueRegularOutput"
     }
   ],
   "connections": {
@@ -462,18 +532,7 @@
       "main": [
         [
           {
-            "node": "Convert to File",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Convert to File": {
-      "main": [
-        [
-          {
-            "node": "Upload to Drive",
+            "node": "Make Google Doc",
             "type": "main",
             "index": 0
           }
@@ -508,6 +567,53 @@
           }
         ]
       ]
+    },
+    "Make Google Doc": {
+      "main": [
+        [
+          {
+            "node": "Export PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Upload failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Export PDF": {
+      "main": [
+        [
+          {
+            "node": "Upload to Drive",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Upload failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save link": {
+      "main": [
+        [
+          {
+            "node": "Delete temp doc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
@@ -515,5 +621,6 @@
     "errorWorkflow": "tEn3mRZRatiD94Rh"
   },
   "pinData": {},
-  "active": false
+  "active": false,
+  "description": "WF8: every 5 min issues one Validated invoice: next number, branded Hebrew PDF invoice in Google Drive, saves link, Status=Issued; failures mark Error."
 }
