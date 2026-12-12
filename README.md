@@ -6,6 +6,16 @@ Airtable is the database, n8n Cloud runs the automations, three AI agents talk t
 
 > The repository is named `nativ-health-ai-erp` because the next version (Nativ Health) extends the same engine to a bilingual, multi-market home-health importer. This release (`v1.0-course`) is the graded course core.
 
+## Try the bots
+
+| Customer service bot | Manager bot |
+|---|---|
+| [@NativHealth_Support_bot](https://t.me/NativHealth_Support_bot) | [@NativHealth_Manager_bot](https://t.me/NativHealth_Manager_bot) |
+| <img src="docs/bots/qr-support-bot.png" width="220" alt="QR code for @NativHealth_Support_bot"> | <img src="docs/bots/qr-manager-bot.png" width="220" alt="QR code for @NativHealth_Manager_bot"> |
+| Open to anyone. Ask about shipping, returns, warranty or products, in Hebrew or English. Write "נציג" or "agent" to reach a human. | Answers only the owner's Telegram account. Anyone else gets "אין הרשאה" (no access). |
+
+The bots run on the live n8n Cloud instance, so they answer only while the workflows are published.
+
 ## Screenshots
 
 _Screenshots of the workflows, the Airtable base, the bots and the app go in [`docs/screenshots/`](docs/screenshots/)._
