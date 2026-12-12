@@ -20,15 +20,51 @@ The bots run on the live n8n Cloud instance, so they answer only while the workf
 
 ## Screenshots
 
-_Screenshots of the workflows, the Airtable base, the bots and the app go in [`docs/screenshots/`](docs/screenshots/)._
+All screenshots are in [`docs/screenshots/`](docs/screenshots/). Personal emails and Telegram chat ids are blurred.
 
-| | |
+### Admin app (live data)
+
+| Overview | Invoices |
 |---|---|
-| Workflows list | `docs/screenshots/workflows.png` |
-| Admin app | `docs/screenshots/app.png` |
-| Customer service bot | `docs/screenshots/bot-customer.png` |
-| Manager bot | `docs/screenshots/bot-manager.png` |
-| Invoice in Drive | `docs/screenshots/invoice.png` |
+| <img src="docs/screenshots/app-overview-he.png" alt="Overview: revenue, issued invoices, revenue by month and by market"> | <img src="docs/screenshots/app-invoices-he.png" alt="Invoices with market, tax label, currency and PDF link"> |
+| **Tax engine (English)** | **Tax engine (Hebrew)** |
+| <img src="docs/screenshots/app-tax-engine-en.png" alt="Tax engine: one product, five tax answers"> | <img src="docs/screenshots/app-tax-engine-he.png" alt="Tax engine matrix in Hebrew"> |
+| **Products with the tax rate per market** | **Leads** |
+| <img src="docs/screenshots/app-products-he.png" alt="Product catalog with tax rate per market"> | <img src="docs/screenshots/app-leads-he.png" alt="Leads with status filters"> |
+| **Tasks (incl. handoffs from the bot)** | **Customer channels** |
+| <img src="docs/screenshots/app-tasks-he.png" alt="Tasks"> | <img src="docs/screenshots/app-channels-en.png" alt="Customer channels in the settings"> |
+
+| AI assistant (Hebrew) | AI assistant (Hebrew, leads) | AI assistant (English) |
+|---|---|---|
+| <img src="docs/screenshots/app-assistant-he.png" width="260" alt="Assistant answering invoice questions in Hebrew"> | <img src="docs/screenshots/app-assistant-he-leads.png" width="260" alt="Assistant answering lead questions in Hebrew"> | <img src="docs/screenshots/app-assistant-en.png" width="260" alt="Assistant answering a tax question in English"> |
+
+### Bots, email and invoices
+
+| Customer service bot (WF5) | Manager bot (WF9) |
+|---|---|
+| <img src="docs/screenshots/bot-support.png" width="320" alt="Customer service bot"> | <img src="docs/screenshots/bot-manager.png" width="320" alt="Manager bot"> |
+| **Sales email (WF4a)** | **Reply handling (WF4b)** |
+| <img src="docs/screenshots/email-sales.png" alt="Sales cold email"> | <img src="docs/screenshots/email-reply.png" alt="Reply to a lead"> |
+| **Invoice PDF in Drive (WF8)** | **Invoice template** |
+| <img src="docs/screenshots/invoice-pdf.png" alt="Issued invoice PDF"> | <img src="docs/screenshots/invoice-preview.png" alt="Invoice template preview"> |
+
+### Airtable
+
+| Invoices | Products |
+|---|---|
+| <img src="docs/screenshots/airtable-invoices.png" alt="Airtable Invoices table"> | <img src="docs/screenshots/airtable-products.png" alt="Airtable Products table"> |
+
+### n8n workflows
+
+| WF1 Validate invoice + tax | WF3 Lead intake | WF4a Sales email |
+|---|---|---|
+| <img src="docs/screenshots/wf1.png" alt="WF1"> | <img src="docs/screenshots/wf3.png" alt="WF3"> | <img src="docs/screenshots/wf4a.png" alt="WF4a"> |
+| **WF4b Check replies** | **WF5 Customer service bot** | **WF6 FAQ to Qdrant** |
+| <img src="docs/screenshots/wf4b.png" alt="WF4b"> | <img src="docs/screenshots/wf5.png" alt="WF5"> | <img src="docs/screenshots/wf6.png" alt="WF6"> |
+| **WF7 Products to Qdrant** | **WF8 Issue invoice** | **WF9 Manager bot** |
+| <img src="docs/screenshots/wf7.png" alt="WF7"> | <img src="docs/screenshots/wf8.png" alt="WF8"> | <img src="docs/screenshots/wf9.png" alt="WF9"> |
+| **WF13 App API** | **WF-ERR Error workflow** | |
+| <img src="docs/screenshots/wf13.png" alt="WF13"> | <img src="docs/screenshots/wf-err.png" alt="WF-ERR"> | |
 
 ## Architecture
 
@@ -92,11 +128,11 @@ A single HTML file, no build step, hosted on GitHub Pages: **https://automations
 
 Two keys exist, both only inside the n8n node *Key ok?*: the owner key (full access) and a **read-only demo key** for reviewers (dashboard and chat work, create/update get `403 READ_ONLY`). The demo key is sent with the submission email, not published here.
 
-![Admin app overview (Hebrew, demo data)](docs/screenshots/app-dashboard-he.png)
+![Admin app overview (Hebrew, live data)](docs/screenshots/app-overview-he.png)
 
 What's in it:
 - **Hebrew / English toggle** that flips the whole layout (RTL/LTR), dates and number formats, and is sent to the AI agent as `locale`.
-- **Overview**: revenue this month (≈ ₪ across currencies), open invoices, leads, open tasks, revenue by month and by market, leads by status, today's tasks, recent invoices, and a map of the 11 automations.
+- **Overview**: revenue this month (≈ ₪ across currencies), invoices issued (with queue and error counts), leads, open tasks, revenue by month and by market, leads by status, today's tasks, recent invoices, and a map of the 11 automations.
 - **Tables** for invoices, leads, products and tasks with search, status filters, create forms (the writes trigger the n8n flows) and Drive PDF links. The new-invoice form previews the tax rule WF1 will apply.
 - **Tax engine**: a market × product-type matrix (click a cell to edit or override a rule), the full rule list with validity dates, and the *one product, five tax answers* calculator with an as-of date.
 - **AI assistant** (WF13 agent) that can also answer tax questions from the TaxRules table.
@@ -106,7 +142,7 @@ What's in it:
 - **Customer channels** (in *Connection settings*): the live channels and agents (Telegram service bot with its button menu, sales email agent, manager bot, in-app assistant) and WhatsApp Business marked as planned for the next version.
 
 ![Tax engine: one product, five tax answers (English)](docs/screenshots/app-tax-engine-en.png)
-![Tax rule matrix (Hebrew)](docs/screenshots/app-tax-matrix-he.png)
+![Tax engine (Hebrew)](docs/screenshots/app-tax-engine-he.png)
 ![Customer channels in the settings (English)](docs/screenshots/app-channels-en.png)
 
 To run your own copy, open `dashboard.html` locally or on any static host and change the webhook URL in the same dialog.
@@ -120,7 +156,7 @@ API contract: request `{ action, table?, id?, payload?, locale?, key }`, respons
 - `templates/sales-email.html` branded Hebrew RTL email template used by WF4a/WF4b (`{{BODY}}` is filled by the workflow)
 - `data/Products.csv` the 8 demo home-health products (import into the Products table)
 - `docs/nativ-health-faq.md` RAG source: the Nativ Health FAQ. WF6 reads its RTL Google Doc copy from Drive (to reproduce: import it into Google Docs and set the Doc id in WF6 *Download FAQ*)
-- `data/TaxRules.csv` tax rates per jurisdiction for the next version (not wired in v1)
+- `data/TaxRules.csv` seed rows of the Airtable TaxRules table (13 rules, 5 markets) that WF1 applies
 - `dashboard.html` admin app, `index.html` GitHub Pages entry (redirects to the app)
 
 ## Google Drive layout
