@@ -6,7 +6,7 @@ Airtable is the database, n8n Cloud runs the automations, three AI agents talk t
 
 **Live admin app:** https://automationsstudent-pixel.github.io/nativ-health-ai-erp/ (it asks for a key under *הגדרות חיבור*; the key is not in this repo, see [Admin app](#admin-app-dashboardhtml)).
 
-> The business plays the role of the store in the course brief. The demo catalog is 8 home-health devices (`data/Products.csv`). The support bot's knowledge base is the Nativ Health FAQ (`docs/nativ-health-faq.md`, 134 questions in Hebrew plus an English summary), written for this business: home-health devices, shipping to five markets, hygiene rules for returns, warranty per device and no medical advice. This release (`v1.0-course`) is the graded course core. A later version extends the same engine to several markets (Israel, Canada, US, Europe, Kenya) as tax data only.
+> The business plays the role of the store in the course brief. The demo catalog is 8 home-health devices (`data/Products.csv`). The support bot's knowledge base is the Nativ Health FAQ (`docs/nativ-health-faq.md`, 134 questions in Hebrew plus an English summary), written for this business: home-health devices, shipping to five markets, hygiene rules for returns, warranty per device and no medical advice. On top of the graded course core, the system is **bilingual (Hebrew RTL / English LTR)** and has a **configurable multi-market tax engine**: tax rules for Israel, Canada (Ontario), the US (Texas), Germany and Kenya live in an Airtable table, are edited from the admin app, and are applied to every invoice by WF1. Hook: *one hearing aid, five tax answers*.
 
 ## Try the bots
 
@@ -78,12 +78,32 @@ Base `AI-ERP`, field names exactly as in the brief, plus `ErrorNote` on Invoices
 | Leads | Name, Email, Company, Status (`New`, `Demo`, `Invalid`, `Duplicate`, `Contacted`, `Interested`, `Not Interested`, `Question`, `Error`), Created, ErrorNote |
 | Products | Name, Category, Price (₪ incl. VAT), Description, InStock |
 | Tasks | Title, Status (`Open`) |
+| **TaxRules** (extension) | RuleName, Jurisdiction (`IL`, `CA-ON`, `US-TX`, `DE`, `KE`), TaxClass (`standard`, `hearing_aid`, `glucose_meter`, `test_strips`, `bp_monitor`), Rate (percent), ValidFrom, ValidTo, Label (printed on the invoice), Treatment (`standard`, `reduced`, `zero_rated`, `exempt`, `exempt_with_approval`), Active, Notes. Seed: [`data/TaxRules.csv`](data/TaxRules.csv) |
+
+Extension fields are additive only (no brief field was renamed): Invoices `Market`, `TaxClass`, `TaxLabel`; Products `TaxClass`. An invoice without a Market is treated as Israel, so the course flow (₪1,000 → ₪180 VAT) is unchanged.
+
+### Tax engine (WF1)
+
+`Get tax rules` → `Apply tax rule` picks, for each new invoice, the active rule with the invoice's **Market + TaxClass + date** (newest `ValidFrom` wins, so Israel's 17% → 18% change on 01/01/2025 is just two rows). No rule for that product type → the market's `standard` rule. No rule at all → Israel falls back to 18%, any other market **fails closed** (`Status=Error`, `ErrorNote`). WF8 prints the rule's label and the market's currency on the PDF.
 
 ## Admin app (`dashboard.html`)
 
 A single HTML file, no build step, hosted on GitHub Pages: **https://automationsstudent-pixel.github.io/nativ-health-ai-erp/** (`index.html` redirects to `dashboard.html`). It is already pointed at the live WF13 webhook; open *הגדרות חיבור* and enter a key. The key is kept only in that browser's localStorage, never in the page or the repo. It never holds the Airtable token: every read and write goes through WF13.
 
 Two keys exist, both only inside the n8n node *Key ok?*: the owner key (full access) and a **read-only demo key** for reviewers (dashboard and chat work, create/update get `403 READ_ONLY`). The demo key is sent with the submission email, not published here.
+
+![Admin app overview (Hebrew, demo data)](docs/screenshots/app-dashboard-he.png)
+
+What's in it:
+- **Hebrew / English toggle** that flips the whole layout (RTL/LTR), dates and number formats, and is sent to the AI agent as `locale`.
+- **Overview**: revenue this month (≈ ₪ across currencies), open invoices, leads, open tasks, revenue by month and by market, leads by status, today's tasks, recent invoices, and a map of the 11 automations.
+- **Tables** for invoices, leads, products and tasks with search, status filters, create forms (the writes trigger the n8n flows) and Drive PDF links. The new-invoice form previews the tax rule WF1 will apply.
+- **Tax engine**: a market × product-type matrix (click a cell to edit or override a rule), the full rule list with validity dates, and the *one product, five tax answers* calculator with an as-of date.
+- **AI assistant** (WF13 agent) that can also answer tax questions from the TaxRules table.
+- **Demo data mode**: without a key the app shows clearly labelled sample data, so it can be explored before connecting.
+
+![Tax engine: one product, five tax answers (English)](docs/screenshots/app-tax-engine-en.png)
+![Tax rule matrix (Hebrew)](docs/screenshots/app-tax-matrix-he.png)
 
 To run your own copy, open `dashboard.html` locally or on any static host and change the webhook URL in the same dialog.
 

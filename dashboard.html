@@ -3,219 +3,983 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI-ERP · נתיב (Nativ Health)</title>
+<title>Nativ Health · נתיב — AI-ERP</title>
+<meta name="description" content="Nativ Health AI-ERP: bilingual admin app with a configurable multi-market tax engine, powered by n8n + Airtable.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230F766E'/%3E%3Cpath d='M8 24c4-1 5-5 8-8s5-3 8-8' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='8' cy='24' r='2.4' fill='%23FCD34D'/%3E%3Ccircle cx='24' cy='8' r='2.4' fill='white'/%3E%3C/svg%3E">
 <style>
-  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --muted:#6b7280; --line:#e5e7eb; --accent:#0f766e; --bad:#b91c1c; --ok:#15803d; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, "Segoe UI", Arial, sans-serif; background:var(--bg); color:var(--ink); }
-  header { display:flex; align-items:center; gap:16px; padding:12px 20px; background:var(--card); border-bottom:1px solid var(--line); flex-wrap:wrap; }
-  header h1 { font-size:18px; margin:0; }
-  nav button { background:none; border:none; padding:8px 12px; cursor:pointer; font-size:14px; color:var(--muted); border-radius:6px; }
-  nav button.active { background:#f0fdfa; color:var(--accent); font-weight:600; }
-  main { display:grid; grid-template-columns: 1fr 340px; gap:16px; padding:16px 20px; }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
-  .kpis { display:grid; grid-template-columns: repeat(auto-fit, minmax(170px,1fr)); gap:12px; margin-bottom:16px; }
-  .kpi .label { color:var(--muted); font-size:13px; }
-  .kpi .value { font-size:26px; font-weight:700; margin-top:4px; }
-  table { width:100%; border-collapse:collapse; font-size:14px; }
-  th, td { text-align:right; padding:8px; border-bottom:1px solid var(--line); vertical-align:top; }
-  th { color:var(--muted); font-weight:600; }
-  input, select, textarea { font:inherit; padding:7px 9px; border:1px solid var(--line); border-radius:6px; width:100%; }
-  button.btn { background:var(--accent); color:#fff; border:none; border-radius:6px; padding:8px 14px; cursor:pointer; font:inherit; }
-  button.btn.small { padding:4px 8px; font-size:12px; }
-  .row { display:flex; gap:8px; align-items:center; margin-bottom:12px; flex-wrap:wrap; }
-  .grid2 { display:grid; grid-template-columns: 1fr 1fr; gap:8px; }
-  .muted { color:var(--muted); font-size:13px; }
-  .err { color:var(--bad); font-size:13px; }
-  .okmsg { color:var(--ok); font-size:13px; }
-  #chatlog { height:360px; overflow:auto; border:1px solid var(--line); border-radius:8px; padding:8px; margin-bottom:8px; background:#fafafa; }
-  .msg { margin:6px 0; padding:8px 10px; border-radius:8px; max-width:90%; white-space:pre-wrap; }
-  .me { background:#e0e7ff; margin-inline-start:auto; }
-  .bot { background:#fff; border:1px solid var(--line); }
-  .pill { display:inline-block; padding:2px 8px; border-radius:999px; background:#f1f5f9; font-size:12px; }
-  dialog { border:1px solid var(--line); border-radius:10px; padding:20px; width:min(420px, 92vw); }
+/* ---------- Design tokens (Nativ Health) ---------- */
+:root {
+  --brand-950:#062724; --brand-900:#0B3B37; --brand-800:#115E59; --brand-700:#0F766E; --brand-600:#0D9488;
+  --brand-200:#99F6E4; --brand-100:#CCFBF1; --brand-50:#F0FDFA;
+  --sun:#FCD34D;
+  --ink:#0F172A; --ink-2:#475569; --ink-3:#94A3B8; --line:#E5EAF0; --line-2:#EEF2F6;
+  --bg:#F4F7F6; --card:#FFFFFF;
+  --ok:#15803D; --ok-bg:#DCFCE7; --warn:#B45309; --warn-bg:#FEF3C7; --bad:#B91C1C; --bad-bg:#FEE2E2;
+  --info:#1D4ED8; --info-bg:#DBEAFE; --mute:#475569; --mute-bg:#F1F5F9; --violet:#6D28D9; --violet-bg:#EDE9FE;
+  --r-lg:18px; --r-md:12px; --r-sm:8px;
+  --shadow: 0 1px 2px rgba(15,23,42,.04), 0 6px 24px rgba(15,23,42,.06);
+  --shadow-lg: 0 24px 64px rgba(15,23,42,.18);
+  --side-w: 248px;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; }
+body { font-family:"Heebo", system-ui, "Segoe UI", Arial, sans-serif; background:var(--bg); color:var(--ink); font-size:14px; line-height:1.5; -webkit-font-smoothing:antialiased; }
+.num, td.n, .kpi-value { font-variant-numeric: tabular-nums; }
+a { color:var(--brand-700); }
+button { font:inherit; cursor:pointer; }
+input, select, textarea { font:inherit; color:inherit; }
+svg.i { width:18px; height:18px; flex:none; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+
+/* ---------- Layout ---------- */
+.app { display:grid; grid-template-columns: var(--side-w) 1fr; min-height:100vh; }
+.side { position:sticky; top:0; height:100vh; padding:22px 16px; display:flex; flex-direction:column; gap:22px;
+  background: radial-gradient(120% 60% at 100% 0%, rgba(45,212,191,.22), transparent 60%), linear-gradient(180deg, var(--brand-900), var(--brand-950)); color:#E6FFFA; }
+.brand { display:flex; align-items:center; gap:12px; padding:4px 8px; }
+.brand .mark { width:40px; height:40px; border-radius:12px; background:rgba(255,255,255,.1); display:grid; place-items:center; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+.brand b { display:block; font-size:17px; letter-spacing:.2px; color:#fff; }
+.brand small { display:block; font-size:11.5px; color:#99F6E4; opacity:.9; }
+.nav { display:flex; flex-direction:column; gap:4px; }
+.nav button { display:flex; align-items:center; gap:12px; width:100%; padding:10px 12px; border:0; border-radius:12px; background:transparent; color:#CCFBF1; font-size:14.5px; text-align:start; transition:background .15s, color .15s; }
+.nav button:hover { background:rgba(255,255,255,.07); color:#fff; }
+.nav button.active { background:rgba(255,255,255,.13); color:#fff; font-weight:600; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+.nav button .badge { margin-inline-start:auto; font-size:11px; background:var(--sun); color:#422006; border-radius:999px; padding:1px 8px; font-weight:700; }
+.nav-sep { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#5EEAD4; opacity:.75; padding:10px 12px 2px; }
+.side-foot { margin-top:auto; font-size:12px; color:#99F6E4; padding:12px; border-radius:14px; background:rgba(255,255,255,.06); }
+.side-foot .flags { display:flex; gap:6px; margin-top:8px; }
+
+.main { min-width:0; display:flex; flex-direction:column; }
+.top { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:12px; padding:16px 28px; background:rgba(244,247,246,.85); backdrop-filter: blur(10px); border-bottom:1px solid transparent; }
+.top.scrolled { border-bottom-color:var(--line); }
+.top h1 { margin:0; font-size:22px; font-weight:800; letter-spacing:-.2px; }
+.top .sub { color:var(--ink-2); font-size:13px; }
+.spacer { flex:1; }
+.pill { display:inline-flex; align-items:center; gap:7px; padding:6px 12px; border-radius:999px; font-size:12.5px; font-weight:600; background:var(--card); border:1px solid var(--line); color:var(--ink-2); white-space:nowrap; }
+.pill .dot { width:8px; height:8px; border-radius:50%; background:var(--ink-3); }
+.pill.live .dot { background:#10B981; box-shadow:0 0 0 4px rgba(16,185,129,.18); }
+.pill.demo .dot { background:#F59E0B; box-shadow:0 0 0 4px rgba(245,158,11,.18); }
+.seg { display:inline-flex; background:var(--card); border:1px solid var(--line); border-radius:999px; padding:3px; }
+.seg button { border:0; background:transparent; padding:5px 12px; border-radius:999px; font-weight:600; color:var(--ink-2); font-size:13px; }
+.seg button.on { background:var(--brand-700); color:#fff; }
+.iconbtn { width:38px; height:38px; display:grid; place-items:center; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--ink-2); }
+.iconbtn:hover { color:var(--brand-700); border-color:var(--brand-200); }
+#view { padding: 8px 28px 48px; display:flex; flex-direction:column; gap:20px; }
+
+/* ---------- Building blocks ---------- */
+.card { background:var(--card); border:1px solid var(--line-2); border-radius:var(--r-lg); box-shadow:var(--shadow); padding:20px; min-width:0; }
+.card h3 { margin:0; font-size:15.5px; font-weight:700; }
+.card .head { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+.card .head .hint { color:var(--ink-3); font-size:12.5px; }
+.grid { display:grid; gap:20px; }
+.g4 { grid-template-columns: repeat(4, minmax(0,1fr)); }
+.g3 { grid-template-columns: repeat(3, minmax(0,1fr)); }
+.g2 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+.g-2-1 { grid-template-columns: 2fr 1fr; }
+.g-1-1-1 { grid-template-columns: 1.1fr 1fr 1.2fr; }
+.muted { color:var(--ink-2); }
+.faint { color:var(--ink-3); font-size:12.5px; }
+.btn { display:inline-flex; align-items:center; gap:8px; border:0; border-radius:12px; padding:9px 16px; background:var(--brand-700); color:#fff; font-weight:600; font-size:14px; box-shadow:0 1px 0 rgba(255,255,255,.2) inset, 0 6px 16px rgba(15,118,110,.22); }
+.btn:hover { background:var(--brand-800); }
+.btn.ghost { background:var(--card); color:var(--ink); border:1px solid var(--line); box-shadow:none; }
+.btn.ghost:hover { border-color:var(--brand-200); color:var(--brand-700); }
+.btn.sm { padding:6px 11px; font-size:12.5px; border-radius:10px; }
+.btn:disabled { opacity:.55; cursor:not-allowed; }
+.chip { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600; background:var(--mute-bg); color:var(--mute); white-space:nowrap; }
+.chip.ok { background:var(--ok-bg); color:var(--ok); } .chip.warn { background:var(--warn-bg); color:var(--warn); }
+.chip.bad { background:var(--bad-bg); color:var(--bad); } .chip.info { background:var(--info-bg); color:var(--info); }
+.chip.brand { background:var(--brand-50); color:var(--brand-700); } .chip.violet { background:var(--violet-bg); color:var(--violet); }
+.chip .d { width:6px; height:6px; border-radius:50%; background:currentColor; }
+.flag { width:22px; height:16px; border-radius:3px; box-shadow:0 0 0 1px rgba(15,23,42,.12); flex:none; display:inline-block; vertical-align:middle; overflow:hidden; }
+.mk { display:inline-flex; align-items:center; gap:8px; white-space:nowrap; }
+
+/* hero */
+.hero { position:relative; overflow:hidden; border-radius:22px; padding:26px 28px; color:#fff;
+  background: radial-gradient(80% 120% at 0% 0%, rgba(253,224,71,.20), transparent 55%), radial-gradient(70% 120% at 100% 100%, rgba(45,212,191,.35), transparent 60%), linear-gradient(120deg, var(--brand-800), var(--brand-900)); box-shadow: var(--shadow); }
+.hero h2 { margin:0 0 4px; font-size:26px; font-weight:800; letter-spacing:-.3px; }
+.hero p { margin:0; color:#CCFBF1; font-size:15px; }
+.hero .stats { display:flex; gap:12px; flex-wrap:wrap; margin-top:18px; }
+.hero .stat { background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.14); border-radius:14px; padding:8px 14px; font-size:13px; color:#E6FFFA; }
+.hero .stat b { font-size:17px; color:#fff; margin-inline-end:4px; }
+.hero svg.path { position:absolute; inset-inline-end:-10px; top:-10px; width:360px; height:220px; opacity:.5; pointer-events:none; }
+
+/* KPI */
+.kpi { display:flex; flex-direction:column; gap:10px; position:relative; }
+.kpi .top-row { display:flex; align-items:center; gap:10px; color:var(--ink-2); font-size:13px; font-weight:600; }
+.kpi .ico { width:36px; height:36px; border-radius:11px; display:grid; place-items:center; background:var(--brand-50); color:var(--brand-700); }
+.kpi .ico.amber { background:#FEF3C7; color:#B45309; } .kpi .ico.blue { background:#DBEAFE; color:#1D4ED8; } .kpi .ico.violet { background:#EDE9FE; color:#6D28D9; }
+.kpi-value { font-size:28px; font-weight:800; letter-spacing:-.5px; line-height:1.1; }
+.kpi .foot { font-size:12.5px; color:var(--ink-2); display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+
+/* bars (html) */
+.hbars { display:flex; flex-direction:column; gap:12px; }
+.hbar { display:grid; grid-template-columns: minmax(110px, 38%) 1fr auto; gap:10px; align-items:center; font-size:13px; }
+.hbar .track { height:10px; background:var(--line-2); border-radius:999px; overflow:hidden; }
+.hbar .fill { height:100%; background:linear-gradient(90deg, var(--brand-600), var(--brand-700)); border-radius:999px; transition: width .6s cubic-bezier(.2,.8,.2,1); }
+[dir=rtl] .hbar .fill { background:linear-gradient(270deg, var(--brand-600), var(--brand-700)); }
+.hbar .v { font-weight:700; min-width:48px; text-align:end; }
+
+/* svg chart */
+.chart { position:relative; }
+.chart svg { width:100%; height:auto; display:block; }
+.chart .tip { position:absolute; pointer-events:none; background:var(--ink); color:#fff; padding:7px 10px; border-radius:10px; font-size:12.5px; white-space:nowrap; transform:translate(-50%, -110%); opacity:0; transition:opacity .12s; box-shadow: var(--shadow-lg); }
+.chart .tip.on { opacity:1; }
+.chart rect.hit { fill:transparent; cursor:pointer; }
+.chart .bar { fill: var(--brand-600); transition: fill .15s; }
+.chart .bar.hot { fill: var(--brand-800); }
+
+/* lists & tables */
+.list { display:flex; flex-direction:column; }
+.li { display:flex; align-items:center; gap:12px; padding:11px 2px; border-bottom:1px solid var(--line-2); }
+.li:last-child { border-bottom:0; }
+.li .grow { flex:1; min-width:0; }
+.li .t { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.check { width:22px; height:22px; border-radius:7px; border:2px solid var(--ink-3); background:#fff; display:grid; place-items:center; flex:none; padding:0; color:#fff; }
+.check:hover { border-color:var(--brand-600); }
+.check.on { background:var(--brand-600); border-color:var(--brand-600); }
+.toolbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:14px; }
+.search { position:relative; flex:1; min-width:200px; max-width:340px; }
+.search input { width:100%; padding:9px 38px 9px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card); }
+[dir=ltr] .search input { padding:9px 12px 9px 38px; }
+.search svg { position:absolute; inset-inline-start:12px; top:50%; transform:translateY(-50%); color:var(--ink-3); }
+.filters { display:flex; gap:6px; flex-wrap:wrap; }
+.filters button { border:1px solid var(--line); background:var(--card); border-radius:999px; padding:5px 12px; font-size:12.5px; color:var(--ink-2); font-weight:600; }
+.filters button.on { background:var(--brand-50); border-color:var(--brand-200); color:var(--brand-800); }
+.tbl-wrap { overflow:auto; border:1px solid var(--line-2); border-radius:14px; }
+table { width:100%; border-collapse:separate; border-spacing:0; font-size:13.5px; }
+th { position:sticky; top:0; background:#F8FAFC; color:var(--ink-2); font-weight:600; font-size:12.5px; text-align:start; padding:10px 14px; border-bottom:1px solid var(--line); white-space:nowrap; }
+td { padding:12px 14px; border-bottom:1px solid var(--line-2); vertical-align:middle; }
+tr:last-child td { border-bottom:0; }
+tbody tr:hover td { background:#FAFCFB; }
+td.n, th.n { text-align:end; }
+.empty { padding:34px; text-align:center; color:var(--ink-3); }
+.linkbtn { border:0; background:transparent; color:var(--brand-700); font-weight:600; padding:0; display:inline-flex; align-items:center; gap:4px; text-decoration:none; }
+
+/* products */
+.pgrid { display:grid; grid-template-columns: repeat(auto-fill, minmax(230px,1fr)); gap:16px; }
+.pcard { display:flex; flex-direction:column; gap:10px; padding:18px; }
+.pcard .pic { height:96px; border-radius:14px; display:grid; place-items:center; background: linear-gradient(135deg, var(--brand-50), #E0F2FE); color:var(--brand-700); }
+.pcard .pic svg { width:40px; height:40px; stroke-width:1.5; }
+.pcard .name { font-weight:700; line-height:1.35; }
+.pcard .price { font-size:20px; font-weight:800; }
+.pcard .row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+
+/* tax engine */
+.matrix { width:100%; border-collapse:separate; border-spacing:6px; }
+.matrix th { background:transparent; border:0; padding:4px 6px; font-size:12.5px; position:static; }
+.matrix td { border:0; padding:0; }
+.cell { width:100%; min-height:62px; border-radius:12px; border:1px solid var(--line); background:var(--card); padding:8px 10px; text-align:start; display:flex; flex-direction:column; gap:2px; transition: transform .12s, box-shadow .12s, border-color .12s; }
+.cell:hover { transform: translateY(-1px); box-shadow: var(--shadow); border-color: var(--brand-200); }
+.cell .rate { font-size:18px; font-weight:800; font-variant-numeric: tabular-nums; }
+.cell .lab { font-size:11.5px; color:var(--ink-2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cell.t-standard { background:#F0FDFA; border-color:#CCFBF1; } .cell.t-standard .rate { color:var(--brand-800); }
+.cell.t-reduced { background:#EFF6FF; border-color:#DBEAFE; } .cell.t-reduced .rate { color:#1D4ED8; }
+.cell.t-zero_rated { background:#F0FDF4; border-color:#DCFCE7; } .cell.t-zero_rated .rate { color:#15803D; }
+.cell.t-exempt { background:#F8FAFC; border-color:#E2E8F0; } .cell.t-exempt .rate { color:#334155; }
+.cell.t-exempt_with_approval { background:#FFFBEB; border-color:#FDE68A; } .cell.t-exempt_with_approval .rate { color:#B45309; }
+.cell.inherit { background:var(--card); border-style:dashed; }
+.cell.inherit .rate { color:var(--ink-3); font-weight:700; }
+.legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--ink-2); }
+.legend span { display:inline-flex; align-items:center; gap:6px; }
+.legend i { width:12px; height:12px; border-radius:4px; display:inline-block; border:1px solid var(--line); }
+.mcard { border-radius:16px; border:1px solid var(--line-2); padding:16px; display:flex; flex-direction:column; gap:6px; background:var(--card); position:relative; }
+.mcard.best { border-color: var(--brand-600); box-shadow: 0 0 0 3px rgba(13,148,136,.12); }
+.mcard .total { font-size:22px; font-weight:800; letter-spacing:-.3px; }
+.mcard .line { display:flex; justify-content:space-between; font-size:12.5px; color:var(--ink-2); gap:8px; }
+.mcard .hd { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }
+.calc-bar { display:flex; gap:12px; flex-wrap:wrap; align-items:end; margin-bottom:16px; }
+.field { display:flex; flex-direction:column; gap:6px; font-size:12.5px; font-weight:600; color:var(--ink-2); }
+.field input, .field select, .field textarea { padding:9px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card); font-size:14px; font-weight:500; color:var(--ink); min-width:0; }
+.field input:focus, .field select:focus, .field textarea:focus, .search input:focus { outline:none; border-color:var(--brand-600); box-shadow:0 0 0 4px rgba(13,148,136,.12); }
+.flow { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:13px; color:var(--ink-2); }
+.flow .node { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:6px 10px; font-weight:600; color:var(--ink); display:inline-flex; gap:6px; align-items:center; }
+.flow .arrow { color:var(--ink-3); }
+[dir=rtl] .flow .arrow { transform: scaleX(-1); display:inline-block; }
+
+/* automations */
+.autos { display:grid; grid-template-columns: repeat(auto-fill, minmax(210px,1fr)); gap:10px; }
+.auto { display:flex; gap:10px; align-items:flex-start; padding:12px; border-radius:14px; border:1px solid var(--line-2); background:#FBFDFC; }
+.auto .code { font-size:11px; font-weight:800; color:var(--brand-700); background:var(--brand-50); border-radius:8px; padding:3px 7px; white-space:nowrap; }
+.auto .nm { font-weight:600; font-size:13px; line-height:1.3; }
+.auto .ds { font-size:12px; color:var(--ink-2); }
+
+/* banner */
+.banner { margin: 0 28px; display:flex; gap:12px; align-items:center; padding:12px 16px; border-radius:14px; background: #FFFBEB; border:1px solid #FDE68A; color:#78350F; font-size:13.5px; }
+.banner b { color:#451A03; }
+
+/* drawer */
+.scrim { position:fixed; inset:0; background:rgba(15,23,42,.35); backdrop-filter: blur(2px); opacity:0; pointer-events:none; transition:opacity .2s; z-index:40; }
+.scrim.on { opacity:1; pointer-events:auto; }
+.drawer { position:fixed; top:0; bottom:0; inset-inline-end:0; width:min(440px, 100vw); background:var(--card); z-index:41; box-shadow:var(--shadow-lg); transform: translateX(105%); transition: transform .25s cubic-bezier(.2,.8,.2,1); display:flex; flex-direction:column; }
+[dir=rtl] .drawer { transform: translateX(-105%); }
+.drawer.on { transform: translateX(0) !important; }
+.drawer header { padding:20px 22px; border-bottom:1px solid var(--line-2); display:flex; align-items:center; gap:10px; }
+.drawer header h3 { margin:0; font-size:18px; }
+.drawer .body { padding:20px 22px; overflow:auto; display:flex; flex-direction:column; gap:14px; flex:1; }
+.drawer footer { padding:16px 22px; border-top:1px solid var(--line-2); display:flex; gap:10px; }
+.preview { border-radius:14px; background:var(--brand-50); border:1px solid var(--brand-100); padding:14px; display:flex; flex-direction:column; gap:6px; font-size:13px; }
+.preview .line { display:flex; justify-content:space-between; }
+.preview .tot { font-weight:800; font-size:16px; border-top:1px dashed var(--brand-200); padding-top:6px; margin-top:2px; }
+
+/* chat */
+.fab { position:fixed; inset-inline-end:26px; bottom:26px; z-index:30; display:flex; align-items:center; gap:10px; padding:13px 18px; border-radius:999px; border:0; color:#fff; font-weight:700; background: linear-gradient(135deg, var(--brand-600), var(--brand-800)); box-shadow: 0 14px 34px rgba(15,118,110,.38); }
+.fab:hover { transform: translateY(-1px); }
+.chat { position:fixed; inset-inline-end:26px; bottom:26px; z-index:31; width:min(400px, calc(100vw - 32px)); height:min(600px, calc(100vh - 52px)); background:var(--card); border-radius:22px; box-shadow:var(--shadow-lg); display:flex; flex-direction:column; overflow:hidden; transform: translateY(20px) scale(.98); opacity:0; pointer-events:none; transition: all .2s; }
+.chat.on { transform:none; opacity:1; pointer-events:auto; }
+.chat header { padding:16px 18px; color:#fff; background: linear-gradient(135deg, var(--brand-800), var(--brand-900)); display:flex; align-items:center; gap:12px; }
+.chat header .av { width:36px; height:36px; border-radius:12px; background:rgba(255,255,255,.14); display:grid; place-items:center; }
+.chat header small { display:block; color:#99F6E4; font-size:12px; }
+.chat header button { margin-inline-start:auto; background:transparent; border:0; color:#fff; }
+.chat .log { flex:1; overflow:auto; padding:16px; display:flex; flex-direction:column; gap:10px; background:#F8FAFB; }
+.msg { max-width:86%; padding:10px 13px; border-radius:16px; white-space:pre-wrap; font-size:13.5px; line-height:1.55; }
+.msg.me { align-self:flex-end; background:var(--brand-700); color:#fff; border-end-end-radius:6px; }
+.msg.bot { align-self:flex-start; background:#fff; border:1px solid var(--line); border-end-start-radius:6px; }
+.msg.typing { color:var(--ink-3); }
+.sugs { display:flex; gap:6px; flex-wrap:wrap; padding:0 16px 10px; background:#F8FAFB; }
+.sugs button { border:1px solid var(--brand-100); background:#fff; color:var(--brand-800); border-radius:999px; padding:5px 11px; font-size:12px; font-weight:600; }
+.chat form { display:flex; gap:8px; padding:12px; border-top:1px solid var(--line-2); }
+.chat form input { flex:1; border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
+
+/* dialog + toast */
+dialog { border:0; border-radius:22px; padding:0; width:min(480px, 92vw); box-shadow:var(--shadow-lg); }
+dialog::backdrop { background:rgba(15,23,42,.4); backdrop-filter: blur(2px); }
+dialog .in { padding:24px; display:flex; flex-direction:column; gap:14px; }
+dialog h3 { margin:0; font-size:19px; }
+.toast { position:fixed; bottom:26px; inset-inline-start:50%; transform: translate(50%, 30px); z-index:60; background:var(--ink); color:#fff; padding:11px 16px; border-radius:12px; font-size:13.5px; opacity:0; pointer-events:none; transition: all .2s; box-shadow:var(--shadow-lg); }
+[dir=ltr] .toast { inset-inline-start:50%; transform: translate(-50%, 30px); }
+.toast.on { opacity:1; transform: translate(50%, 0); }
+[dir=ltr] .toast.on { transform: translate(-50%, 0); }
+.toast.err { background:var(--bad); }
+
+.skeleton { height:14px; border-radius:6px; background: linear-gradient(90deg, #EEF2F6, #F8FAFC, #EEF2F6); background-size: 200% 100%; animation: sh 1.2s infinite; }
+@keyframes sh { to { background-position: -200% 0; } }
+.fade { animation: fadeUp .35s ease both; }
+@keyframes fadeUp { from { opacity:0; transform: translateY(6px); } to { opacity:1; transform:none; } }
+
+/* responsive */
+@media (max-width: 1180px) { .g4 { grid-template-columns: repeat(2, minmax(0,1fr)); } .g-1-1-1 { grid-template-columns: 1fr 1fr; } .g3 { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+@media (max-width: 900px) {
+  .app { grid-template-columns: 1fr; }
+  .side { position:static; height:auto; flex-direction:row; flex-wrap:wrap; align-items:center; padding:12px; gap:10px; }
+  .nav { flex-direction:row; overflow:auto; flex:1 1 100%; }
+  .nav button { white-space:nowrap; width:auto; }
+  .nav-sep, .side-foot { display:none; }
+  .g-2-1, .g2, .g-1-1-1, .g3 { grid-template-columns: 1fr; }
+  #view { padding: 8px 14px 90px; } .top { padding: 12px 14px; } .banner { margin: 0 14px; }
+}
+@media (max-width: 560px) { .g4 { grid-template-columns: 1fr; } .top .sub { display:none; } }
+@media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; } }
 </style>
 </head>
 <body>
-<header>
-  <h1>AI-ERP · נתיב (Nativ Health)</h1>
-  <nav id="nav"></nav>
-  <span style="flex:1"></span>
-  <button class="btn small" onclick="settings.showModal()">הגדרות חיבור</button>
-</header>
-
-<main>
-  <section>
-    <div id="view"></div>
-    <div id="status" class="muted" style="margin-top:8px"></div>
-  </section>
-  <aside class="card">
-    <h3 style="margin-top:0">צ'אט עם הסוכן</h3>
-    <div id="chatlog"></div>
-    <form id="chatform" class="row">
-      <input id="chatin" placeholder="למשל: כמה חשבוניות פתוחות יש?" autocomplete="off">
-      <button class="btn">שליחה</button>
-    </form>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="mark" id="logo"></div>
+      <div><b id="brandName">נתיב · Nativ Health</b><small id="brandTag"></small></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot">
+      <div id="footText"></div>
+      <div class="flags" id="footFlags"></div>
+    </div>
   </aside>
-</main>
 
-<dialog id="settings">
-  <h3 style="margin-top:0">הגדרות חיבור ל-n8n</h3>
-  <p class="muted">כתובת ה-Production URL של WF13 והמפתח שהוגדר בצומת "Key ok?". נשמרים רק בדפדפן הזה, לא בקוד ולא בגיטהאב. מפתח הדגמה מאפשר צפייה וצ'אט בלבד, בלי יצירה או עדכון.</p>
-  <label>Webhook URL<input id="cfgUrl" placeholder="https://YOUR.app.n8n.cloud/webhook/erp"></label><br><br>
-  <label>מפתח<input id="cfgKey" type="password"></label><br><br>
-  <div class="row"><button class="btn" onclick="saveCfg()">שמירה</button><button class="btn small" style="background:#6b7280" onclick="settings.close()">סגירה</button></div>
-</dialog>
+  <div class="main">
+    <div class="top" id="top">
+      <div>
+        <h1 id="pageTitle"></h1>
+        <div class="sub" id="pageSub"></div>
+      </div>
+      <div class="spacer"></div>
+      <span class="pill" id="connPill"><span class="dot"></span><span id="connText"></span></span>
+      <div class="seg" role="group" aria-label="Language">
+        <button id="langHe" onclick="setLang('he')">עב</button>
+        <button id="langEn" onclick="setLang('en')">EN</button>
+      </div>
+      <button class="iconbtn" id="refreshBtn" onclick="refreshAll()" title=""></button>
+      <button class="iconbtn" id="settingsBtn" onclick="openSettings()" title=""></button>
+    </div>
+    <div id="banner"></div>
+    <main id="view"></main>
+  </div>
+</div>
+
+<button class="fab" id="fab" onclick="toggleChat(true)"></button>
+<section class="chat" id="chat" aria-live="polite">
+  <header>
+    <div class="av" id="chatAv"></div>
+    <div><b id="chatTitle"></b><small id="chatSub"></small></div>
+    <button onclick="toggleChat(false)" aria-label="close" id="chatClose"></button>
+  </header>
+  <div class="log" id="chatlog"></div>
+  <div class="sugs" id="sugs"></div>
+  <form id="chatform"><input id="chatin" autocomplete="off"><button class="btn" id="chatSend"></button></form>
+</section>
+
+<div class="scrim" id="scrim" onclick="closeDrawer()"></div>
+<aside class="drawer" id="drawer"></aside>
+
+<dialog id="settings"><div class="in" id="settingsIn"></div></dialog>
+<div class="toast" id="toast"></div>
 
 <script>
-const TABLES = {
-  Invoices: { title: "חשבוניות", cols: ["InvoiceNumber","CustomerId","Amount","VatAmount","Total","Status","PdfUrl","Created"], form: [["CustomerId","מספר לקוח","text"],["Amount","סכום לפני מע\"מ","number"]] },
-  Leads:    { title: "לידים", cols: ["Name","Email","Company","Status","Created"], form: [["Name","שם","text"],["Email","מייל","email"],["Company","חברה","text"]] },
-  Products: { title: "מוצרים", cols: ["Name","Category","Price","InStock","Description"], form: [["Name","שם","text"],["Category","קטגוריה","text"],["Price","מחיר (₪)","number"],["Description","תיאור","text"]] },
-  Tasks:    { title: "משימות", cols: ["Title","Status"], form: [["Title","משימה","text"]] },
-};
-const HE = { InvoiceNumber:"מספר", CustomerId:"לקוח", Amount:"סכום", VatAmount:"מע\"מ", Total:"סה\"כ", Status:"סטטוס", PdfUrl:"מסמך", Created:"נוצר",
-  Name:"שם", Email:"מייל", Company:"חברה", Category:"קטגוריה", Price:"מחיר", InStock:"במלאי", Description:"תיאור", Title:"משימה" };
-const cache = {};
-let current = "Dashboard";
-// Default = the live Nativ Health instance; the key is never stored in this file.
-const DEFAULT_URL = "https://automationsstudent.app.n8n.cloud/webhook/erp";
-const cfg = () => ({ url: localStorage.getItem("erpUrl") || DEFAULT_URL, key: localStorage.getItem("erpKey") || "" });
-const $ = (id) => document.getElementById(id);
-const esc = (v) => String(v ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
-const ils = (n) => "₪" + Number(n || 0).toLocaleString("he-IL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const date = (s) => s ? new Date(s).toLocaleDateString("en-GB") : "";
+/* =====================================================================
+   Nativ Health AI-ERP admin app
+   - Static single file (GitHub Pages). Talks ONLY to n8n WF13:
+     POST {action, table?, id?, payload?, locale, key} -> {ok, data?, error?}
+   - The key is typed by the user and kept in this browser only.
+   - Without a key it runs on clearly-labelled demo data.
+   ===================================================================== */
 
-function saveCfg() {
-  localStorage.setItem("erpUrl", $("cfgUrl").value.trim());
-  localStorage.setItem("erpKey", $("cfgKey").value.trim());
-  settings.close(); Object.keys(cache).forEach(k => delete cache[k]); render();
+const DEFAULT_URL = "https://automationsstudent.app.n8n.cloud/webhook/erp";
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+
+/* ---------- Icons (inline, no dependencies) ---------- */
+const ICONS = {
+  home:'<rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/>',
+  invoice:'<path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/>',
+  leads:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-4-5.6"/>',
+  box:'<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+  tasks:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/>',
+  tax:'<path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',
+  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  spark:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',
+  chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  refresh:'<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  x:'<path d="M18 6 6 18M6 6l12 12"/>',
+  send:'<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',
+  ext:'<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+  cash:'<rect x="2" y="6" width="20" height="12" rx="3"/><circle cx="12" cy="12" r="3"/><path d="M6 12h.01M18 12h.01"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  check:'<path d="m5 12 5 5 9-10"/>',
+  bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  ear:'<path d="M6 9a6 6 0 1 1 12 0c0 3-2 4-3 5.5S14 18 12 20a3 3 0 0 1-5-1.5"/><path d="M10 9a2 2 0 1 1 4 0c0 1.5-1.5 2-1.5 3.5"/>',
+  heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/><path d="M3 12h4l2-3 3 6 2-3h7"/>',
+  drop:'<path d="M12 2.7S5 10 5 14.5a7 7 0 0 0 14 0C19 10 12 2.7 12 2.7z"/>',
+  wind:'<path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/>',
+  thermo:'<path d="M14 14.8V4a2 2 0 1 0-4 0v10.8a4 4 0 1 0 4 0z"/>',
+  pulse:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+  scale:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 9a5 5 0 0 1 8 0l-3 3"/>',
+  drive:'<path d="M8 3h8l6 11-4 7H6l-4-7z"/><path d="m8 3 6 11H2M16 3l-6 11 4 7"/>',
+  arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+  history:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/>',
+};
+const icon = (n, extra = "") => `<svg class="i" viewBox="0 0 24 24" ${extra}>${ICONS[n] || ""}</svg>`;
+
+/* ---------- Flags (simplified, inline SVG so they render on Windows too) ---------- */
+function flag(code) {
+  const w = 'viewBox="0 0 22 16" class="flag" aria-hidden="true"';
+  switch (code) {
+    case "IL": return `<svg ${w}><rect width="22" height="16" fill="#fff"/><rect y="1.6" width="22" height="2.2" fill="#0038B8"/><rect y="12.2" width="22" height="2.2" fill="#0038B8"/><path d="M11 4.9 13.3 9H8.7zM11 11.1 8.7 7h4.6z" fill="none" stroke="#0038B8" stroke-width=".9"/></svg>`;
+    case "CA-ON": return `<svg ${w}><rect width="22" height="16" fill="#fff"/><rect width="5.5" height="16" fill="#D52B1E"/><rect x="16.5" width="5.5" height="16" fill="#D52B1E"/><path d="M11 3.4 11.9 5.3 13.4 4.6 12.9 7.6 14.4 6.8 14.8 7.9 16 7.6 15.2 9.6 15.9 10 13 11.9 13.3 13 11.3 12.6V14.4H10.7V12.6L8.7 13 9 11.9 6.1 10 6.8 9.6 6 7.6 7.2 7.9 7.6 6.8 9.1 7.6 8.6 4.6 10.1 5.3z" fill="#D52B1E"/></svg>`;
+    case "US-TX": return `<svg ${w}><rect width="22" height="16" fill="#fff"/>${[0,1,2,3,4,5,6].map(k => `<rect y="${k * 16 / 6.5}" width="22" height="${16 / 13}" fill="#B22234"/>`).join("")}<rect width="9.5" height="8.6" fill="#3C3B6E"/><g fill="#fff">${[[2,2],[5,2],[8,2],[3.5,4.3],[6.5,4.3],[2,6.6],[5,6.6],[8,6.6]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r=".55"/>`).join("")}</g></svg>`;
+    case "DE": return `<svg ${w}><rect width="22" height="5.4" fill="#000"/><rect y="5.33" width="22" height="5.4" fill="#DD0000"/><rect y="10.66" width="22" height="5.34" fill="#FFCE00"/></svg>`;
+    case "KE": return `<svg ${w}><rect width="22" height="16" fill="#fff"/><rect width="22" height="4.6" fill="#000"/><rect y="5.6" width="22" height="4.8" fill="#BB0000"/><rect y="11.4" width="22" height="4.6" fill="#006600"/><ellipse cx="11" cy="8" rx="2.3" ry="5" fill="#BB0000" stroke="#000" stroke-width=".9"/><path d="M11 3.6v8.8" stroke="#fff" stroke-width=".5"/></svg>`;
+  }
+  return `<svg ${w}><rect width="22" height="16" fill="#E2E8F0"/></svg>`;
 }
 
+/* ---------- Static reference data ---------- */
+// Indicative FX (units of local currency per 1 ILS) - only for "≈ ₪" roll-ups and the price comparison.
+const MARKETS = {
+  "IL":    { he:"ישראל", en:"Israel", cur:"ILS", fx:1, loc:"he-IL" },
+  "CA-ON": { he:"קנדה · אונטריו", en:"Canada (ON)", cur:"CAD", fx:0.385, loc:"en-CA" },
+  "US-TX": { he:"ארה״ב · טקסס", en:"USA (TX)", cur:"USD", fx:0.28, loc:"en-US" },
+  "DE":    { he:"גרמניה", en:"Germany", cur:"EUR", fx:0.25, loc:"de-DE" },
+  "KE":    { he:"קניה", en:"Kenya", cur:"KES", fx:36, loc:"en-KE" },
+};
+const MKEYS = Object.keys(MARKETS);
+const CLASSES = {
+  standard:      { he:"כללי (ברירת מחדל)", en:"Standard (default)", ic:"box" },
+  hearing_aid:   { he:"מכשירי שמיעה", en:"Hearing aids", ic:"ear" },
+  glucose_meter: { he:"מדי סוכר", en:"Glucose meters", ic:"drop" },
+  test_strips:   { he:"סטריפים לבדיקה", en:"Test strips", ic:"drop" },
+  bp_monitor:    { he:"מדי לחץ דם", en:"BP monitors", ic:"heart" },
+};
+const TREAT = {
+  standard:{ he:"שיעור מלא", en:"Standard", cls:"brand" },
+  reduced:{ he:"שיעור מופחת", en:"Reduced", cls:"info" },
+  zero_rated:{ he:"שיעור אפס", en:"Zero-rated", cls:"ok" },
+  exempt:{ he:"פטור", en:"Exempt", cls:"" },
+  exempt_with_approval:{ he:"פטור באישור", en:"Exempt w/ approval", cls:"warn" },
+};
+const STATUS = {
+  Issued:{he:"הופקה",en:"Issued",c:"info"}, Paid:{he:"שולמה",en:"Paid",c:"ok"}, Validated:{he:"אומתה · בתור",en:"Validated · queued",c:"brand"},
+  Error:{he:"שגיאה",en:"Error",c:"bad"}, New:{he:"חדש",en:"New",c:"info"}, Contacted:{he:"נשלח מייל",en:"Contacted",c:"violet"},
+  Interested:{he:"מעוניין/ת",en:"Interested",c:"ok"}, "Not interested":{he:"לא מעוניין/ת",en:"Not interested",c:""},
+  Duplicate:{he:"כפילות",en:"Duplicate",c:"warn"}, Invalid:{he:"לא תקין",en:"Invalid",c:"bad"}, Demo:{he:"דמו",en:"Demo",c:""},
+  Open:{he:"פתוחה",en:"Open",c:"warn"}, Done:{he:"בוצעה",en:"Done",c:"ok"}, Replied:{he:"השיב/ה",en:"Replied",c:"ok"},
+};
+const AUTOMATIONS = [
+  ["WF1", "bolt", {he:"אימות חשבונית + מנוע מס", en:"Validate invoice + tax engine"}, {he:"טריגר Airtable · כלל מס לפי שוק וסוג מוצר", en:"Airtable trigger · rule by market & product"}],
+  ["WF8", "drive", {he:"הפקת חשבונית PDF לדרייב", en:"Invoice PDF to Drive"}, {he:"מספור רץ, תור אחד בכל ריצה", en:"Sequential numbering, 1 per run"}],
+  ["WF3", "leads", {he:"קליטת לידים וסינון כפילויות", en:"Lead intake & dedupe"}, {he:"מייל כפול → Duplicate", en:"Same email → Duplicate"}],
+  ["WF4a", "send", {he:"מייל מכירה ראשון", en:"Sales cold email"}, {he:"Gmail · ליד אחד כל 3 שעות", en:"Gmail · 1 lead / 3h"}],
+  ["WF4b", "clock", {he:"בדיקת תשובות", en:"Reply check"}, {he:"כל 30 דקות · סיווג AI", en:"Every 30 min · AI triage"}],
+  ["WF5", "chat", {he:"בוט שירות לקוחות (RAG)", en:"Customer-service bot (RAG)"}, {he:"טלגרם · Qdrant · העברה לנציג", en:"Telegram · Qdrant · human handoff"}],
+  ["WF6/7", "spark", {he:"ידע → מאגר וקטורי", en:"Knowledge → vector store"}, {he:"FAQ + קטלוג ל-Qdrant", en:"FAQ + catalog to Qdrant"}],
+  ["WF9", "chat", {he:"בוט מנהל", en:"Manager bot"}, {he:"טלגרם · שאלות על העסק", en:"Telegram · business Q&A"}],
+  ["WF13", "globe", {he:"API לאפליקציה הזו", en:"API for this app"}, {he:"Webhook · מפתח בצד השרת", en:"Webhook · key stays server-side"}],
+  ["WF-ERR", "x", {he:"טיפול בשגיאות", en:"Error handler"}, {he:"התראה לטלגרם על כל כשל", en:"Telegram alert on any failure"}],
+];
+
+/* Seed copy of the TaxRules table (same rows as data/TaxRules.csv) - used in demo mode
+   and as a read-only fallback if the live API does not expose TaxRules yet. */
+const SEED_RULES = [
+  ["IL","standard",0.17,"2015-10-01","2024-12-31","מע\"מ 17%","standard","Israel VAT before 2025"],
+  ["IL","standard",0.18,"2025-01-01","","מע\"מ 18%","standard","Israel VAT from 01/01/2025 (course brief)"],
+  ["CA-ON","standard",0.13,"2025-01-01","","HST 13%","standard","Ontario HST (5% GST + 8% provincial)"],
+  ["CA-ON","hearing_aid",0,"2025-01-01","","Zero-rated","zero_rated","Zero-rated medical device"],
+  ["CA-ON","glucose_meter",0,"2025-01-01","","Zero-rated","zero_rated","Zero-rated medical device"],
+  ["US-TX","standard",0.0825,"2025-01-01","","Sales tax 8.25% (Austin)","standard","State 6.25% + local 2%"],
+  ["US-TX","hearing_aid",0,"2025-01-01","","Tax exempt","exempt",""],
+  ["US-TX","test_strips",0,"2025-01-01","","Tax exempt","exempt",""],
+  ["DE","standard",0.19,"2025-01-01","","MwSt 19%","standard",""],
+  ["DE","hearing_aid",0.07,"2025-01-01","","MwSt 7% (ermäßigt)","reduced","Reduced rate for hearing aids"],
+  ["KE","standard",0.16,"2021-01-01","","VAT 16%","standard","Kenya standard VAT"],
+  ["KE","hearing_aid",0,"2021-01-01","","VAT exempt","exempt","VAT Act, First Schedule"],
+  ["KE","bp_monitor",0,"2021-01-01","","VAT exempt (with Health CS approval)","exempt_with_approval","Exempt only with Health CS approval; flag for review"],
+].map(([J,C,R,F,T,L,Tr,N], i) => ({ id:"seed" + i, RuleName:`${J} · ${C}`, Jurisdiction:J, TaxClass:C, Rate:R, ValidFrom:F, ValidTo:T || undefined, Label:L, Treatment:Tr, Active:true, Notes:N }));
+
+/* ---------- Demo dataset (only used without a key; labelled in the UI) ---------- */
+function buildDemo() {
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const products = [
+    ["מכשיר שמיעה נטען אחורי-אוזן","Rechargeable BTE hearing aid","שמיעה","Hearing",2490,"hearing_aid"],
+    ["מד לחץ דם דיגיטלי לזרוע","Digital upper-arm BP monitor","לב ולחץ דם","Heart & BP",349,"bp_monitor"],
+    ["מד סוכר (גלוקומטר) + 50 סטריפים","Glucose meter + 50 strips","סוכרת","Diabetes",199,"glucose_meter"],
+    ["מד חמצן לאצבע (פולס אוקסימטר)","Finger pulse oximeter","נשימה","Breathing",129,"standard"],
+    ["מדחום אינפרא-אדום ללא מגע","Contactless IR thermometer","חום","Fever",149,"standard"],
+    ["מכשיר אינהלציה (נבולייזר) ביתי","Home nebulizer","נשימה","Breathing",289,"standard"],
+    ["מכשיר TENS לשיכוך כאבים","TENS pain-relief unit","שיכוך כאבים","Pain relief",249,"standard"],
+    ["משקל חכם עם מדידת הרכב גוף","Smart body-composition scale","ניטור ביתי","Home monitoring",299,"standard"],
+  ].map(([n,ne,c,ce,p,tc], i) => ({ id:"p"+i, Name:n, NameEn:ne, Category:c, CategoryEn:ce, Price:p, TaxClass:tc, InStock: i !== 5, Description:"" }));
+  const now = new Date(); const inv = []; let no = 1001;
+  for (let m = 5; m >= 0; m--) {
+    const count = 3 + Math.round(rnd() * 3) + (5 - m) % 2;
+    for (let k = 0; k < count; k++) {
+      const mk = m === 0 ? MKEYS[(k + 1) % MKEYS.length] : MKEYS[Math.floor(rnd() * (rnd() < .45 ? 1 : MKEYS.length))];
+      const p = products[Math.floor(rnd() * products.length)];
+      const qty = 1 + Math.floor(rnd() * 4);
+      const net = Math.round(p.Price / 1.18 * qty * MARKETS[mk].fx * 100) / 100;
+      const d = new Date(now.getFullYear(), now.getMonth() - m, 1 + Math.floor(rnd() * (m === 0 ? Math.max(1, now.getDate() - 1) : 27)), 9 + Math.floor(rnd()*8));
+      const r = findRule(SEED_RULES, mk, p.TaxClass, d.toISOString().slice(0,10));
+      const vat = Math.round(net * r.Rate * 100) / 100;
+      const st = m > 1 ? "Paid" : (rnd() < .5 ? "Issued" : (m === 0 && k === count - 1 ? "Validated" : "Paid"));
+      inv.push({ id:"i"+no, InvoiceNumber:String(no++), CustomerId:"C-" + (2000 + Math.floor(rnd()*80)), Amount:net, VatAmount:vat, Total:Math.round((net+vat)*100)/100,
+        Market:mk, TaxClass:p.TaxClass, TaxLabel:r.Label, Status:st, PdfUrl: st === "Validated" ? "" : "#demo", Created:d.toISOString() });
+    }
+  }
+  inv.push({ id:"ie", CustomerId:"", Amount:0, Status:"Error", ErrorNote:"חסר סכום או לקוח", Market:"IL", Created:new Date().toISOString() });
+  const leadSt = ["New","Contacted","Contacted","Interested","Interested","Not interested","Duplicate","Invalid","Contacted","New","Interested","Contacted"];
+  const names = ["Dana Levi","Yossi Cohen","Maya Katz","Amir Haddad","Noa Shapiro","Liam Carter","Sophie Müller","Wanjiru Kamau","Omar Saleh","Emily Chen","Daniel Weiss","Grace Otieno"];
+  const comp = ["Home Care TLV","Golden Age Clinic","Katz Pharmacy","Galilee Health","Shapiro Audiology","Austin Senior Living","Pflege Plus Berlin","Nairobi Hearing Centre","Haifa Medical","Toronto Care Co.","Weiss & Sons","Mombasa Clinic"];
+  const leads = names.map((n, i) => ({ id:"l"+i, Name:n, Email:n.toLowerCase().replace(/[^a-z]/g,".") + "@example.com", Company:comp[i], Status:leadSt[i], Created:new Date(now - i * 36e5 * 20).toISOString() }));
+  const tasks = [
+    ["לחזור לנויה שפירו – הצעת מחיר ל-10 מכשירי שמיעה","Call Noa Shapiro back: quote for 10 hearing aids","Open"],
+    ["נציג/ה: לקוח מבקש לדבר על החזר (בוט שירות)","Human handoff: customer asks about a refund (support bot)","Open"],
+    ["לבדוק אישור Health CS לקניה עבור מדי לחץ דם","Check Kenya Health CS approval for BP monitors","Open"],
+    ["להזמין מלאי נבולייזרים","Reorder nebulizers","Done"],
+  ].map(([t, te, st], i) => ({ id:"t"+i, Title:t, TitleEn:te, Status:st }));
+  return { Invoices:inv.reverse(), Leads:leads, Products:products, Tasks:tasks, TaxRules:SEED_RULES.map(r => ({...r})) };
+}
+
+/* ---------- i18n ---------- */
+const I18N = {
+  he: {
+    tag:"נתיב לטיפול, בכל מקום", dashboard:"סקירה", invoices:"חשבוניות", leads:"לידים", products:"מוצרים", tasks:"משימות", tax:"מנוע מס", ops:"ניהול", engine:"גלובלי",
+    sub_dashboard:"תמונת מצב של העסק, בזמן אמת מ-Airtable דרך n8n", sub_invoices:"מע״מ, מספור ו-PDF נוצרים אוטומטית (WF1 → WF8)", sub_leads:"קליטה, סינון כפילויות ומיילים אוטומטיים (WF3, WF4)",
+    sub_products:"הקטלוג שמזין גם את בוט השירות (Qdrant)", sub_tasks:"משימות פתוחות, כולל העברות מהבוט לנציג/ה", sub_tax:"כללי מס לפי שוק וסוג מוצר — עריכה כאן, חישוב ב-WF1",
+    live:"מחובר · Live", demo:"נתוני הדגמה", settings:"הגדרות חיבור", refresh:"רענון",
+    foot:"5 שווקים · מס אחד לכל שוק", hello_m:"בוקר טוב", hello_a:"צהריים טובים", hello_e:"ערב טוב", hero_p:"כי טיפול לא אמור להיות תלוי במיקוד.",
+    s_markets:"שווקים", s_rules:"כללי מס פעילים", s_autos:"אוטומציות ב-n8n", s_langs:"שפות",
+    k_rev:"הכנסות החודש", k_open:"חשבוניות פתוחות", k_leads:"לידים", k_tasks:"משימות פתוחות", k_rev_f:"≈ ₪ · שער אינדיקטיבי", k_interested:"מעוניינים", k_today:"להיום",
+    c_rev:"הכנסות לפי חודש", c_rev_h:"6 חודשים אחרונים · ≈ ₪", c_mk:"הכנסות לפי שוק", c_mk_h:"החודש וקודם · ≈ ₪", c_leads:"לידים לפי סטטוס", c_tasks:"משימות להיום", c_recent:"חשבוניות אחרונות", c_autos:"האוטומציות שמפעילות את המערכת", c_autos_h:"n8n Cloud · כולן פעילות",
+    all:"הכול", search:"חיפוש…", new_invoice:"חשבונית חדשה", new_lead:"ליד חדש", new_product:"מוצר חדש", new_task:"משימה חדשה", create:"יצירה", save:"שמירה", cancel:"ביטול", close:"סגירה",
+    f_customer:"מספר לקוח", f_market:"שוק", f_class:"סוג מוצר (לצורך מס)", f_amount:"סכום לפני מס", f_name:"שם", f_email:"אימייל", f_company:"חברה", f_category:"קטגוריה", f_price:"מחיר (₪, כולל מע״מ)", f_desc:"תיאור", f_title:"משימה", f_instock:"במלאי",
+    th_no:"מס׳", th_customer:"לקוח", th_market:"שוק", th_net:"לפני מס", th_tax:"מס", th_total:"סה״כ", th_status:"סטטוס", th_doc:"מסמך", th_created:"נוצר", th_name:"שם", th_email:"אימייל", th_company:"חברה",
+    open_pdf:"PDF", mark_paid:"סימון כשולם", done:"בוצע", no_rows:"אין רשומות להצגה", in_stock:"במלאי", out_stock:"אזל", tax_in:"מס ב-5 שווקים",
+    prev_title:"תצוגה מקדימה של מנוע המס", prev_rule:"כלל שיוחל", prev_tax:"מס", prev_total:"סה״כ", prev_note:"החישוב הסופי נעשה בשרת ע״י WF1, לפי אותו כלל.", inherits:"יורש מהשיעור הכללי", fallback:"ברירת מחדל 18%",
+    created_ok:"נוצר בהצלחה — האוטומציות ב-n8n ממשיכות מכאן", saved_ok:"נשמר", demo_saved:"מצב הדגמה: נשמר רק בדפדפן הזה",
+    t_matrix:"מטריצת כללי מס", t_matrix_h:"לחיצה על תא פותחת עריכה · תא מקווקו = יורש מהשיעור הכללי של השוק", t_asof:"נכון לתאריך", t_calc:"מוצר אחד, חמש תשובות מס", t_calc_h:"אותו מחיר נטו, כל שוק לפי הכללים שלו",
+    t_product:"מוצר", t_net:"מחיר נטו (₪)", t_lowest:"המס הנמוך ביותר", t_rules:"כל הכללים", t_rules_h:"כולל היסטוריה — הכלל נבחר לפי תאריך החשבונית", t_add:"כלל חדש", t_edit:"עריכת כלל מס", t_newrule:"כלל מס חדש",
+    t_rate:"שיעור (%)", t_label:"תווית על החשבונית", t_treat:"סוג טיפול", t_from:"בתוקף מ-", t_to:"בתוקף עד", t_active:"פעיל", t_notes:"הערות / מקור",
+    t_how:"איך זה עובד", t_flow1:"חשבונית חדשה", t_flow2:"WF1 מחפש כלל: שוק + סוג מוצר + תאריך", t_flow3:"אין כלל ייעודי? השיעור הכללי של השוק", t_flow4:"מס, סה״כ ותווית נכתבים ל-Airtable",
+    t_local:"API עדיין לא חושף את TaxRules — מוצג עותק הזרע (קריאה בלבד).", t_fx:"המרה לש״ח לפי שער אינדיקטיבי לצורך השוואה בלבד.", t_tax_local:"מס", t_in_ils:"≈",
+    chat_title:"העוזר של נתיב", chat_sub:"סוכן AI ב-n8n · קורא מ-Airtable", chat_ph:"שאלו משהו על העסק…", chat_hi:"היי! אפשר לשאול אותי על חשבוניות, לידים, משימות או כללי מס.", chat_demo:"במצב הדגמה הסוכן לא מחובר. הזינו מפתח ב״הגדרות חיבור״ כדי לדבר עם סוכן ה-AI החי ב-n8n.", ask:"שאל/י",
+    sug1:"כמה חשבוניות פתוחות יש?", sug2:"מה המע״מ על מכשיר שמיעה בגרמניה?", sug3:"אילו לידים מעוניינים?",
+    banner:"<b>מצב הדגמה.</b> הנתונים כאן לדוגמה בלבד. להצגת הנתונים החיים מ-Airtable יש להזין מפתח.", connect:"התחברות",
+    set_title:"חיבור ל-n8n", set_p:"כתובת ה-Webhook של WF13 והמפתח. נשמרים רק בדפדפן הזה — לא בקוד ולא בגיטהאב. מפתח הדגמה מאפשר צפייה וצ׳אט בלבד.", set_url:"Webhook URL", set_key:"מפתח", set_connect:"התחברות לנתונים החיים", set_demo:"להמשיך עם נתוני הדגמה", set_clear:"ניתוק",
+    err_net:"אין חיבור לשרת", read_only:"מפתח ההדגמה מאפשר צפייה וצ׳אט בלבד",
+  },
+  en: {
+    tag:"A path to care, wherever you live", dashboard:"Overview", invoices:"Invoices", leads:"Leads", products:"Products", tasks:"Tasks", tax:"Tax engine", ops:"Operations", engine:"Global",
+    sub_dashboard:"Live business snapshot from Airtable, via n8n", sub_invoices:"Tax, numbering and PDF are automatic (WF1 → WF8)", sub_leads:"Intake, de-duplication and automatic emails (WF3, WF4)",
+    sub_products:"The catalog that also feeds the support bot (Qdrant)", sub_tasks:"Open tasks, including bot-to-human handoffs", sub_tax:"Tax rules per market and product type: edit here, applied by WF1",
+    live:"Connected · Live", demo:"Demo data", settings:"Connection settings", refresh:"Refresh",
+    foot:"5 markets · one tax engine", hello_m:"Good morning", hello_a:"Good afternoon", hello_e:"Good evening", hero_p:"Care shouldn't depend on your postcode.",
+    s_markets:"markets", s_rules:"active tax rules", s_autos:"n8n automations", s_langs:"languages",
+    k_rev:"Revenue this month", k_open:"Open invoices", k_leads:"Leads", k_tasks:"Open tasks", k_rev_f:"≈ ₪ · indicative FX", k_interested:"interested", k_today:"for today",
+    c_rev:"Revenue by month", c_rev_h:"Last 6 months · ≈ ₪", c_mk:"Revenue by market", c_mk_h:"All time · ≈ ₪", c_leads:"Leads by status", c_tasks:"Today's tasks", c_recent:"Recent invoices", c_autos:"The automations behind the system", c_autos_h:"n8n Cloud · all active",
+    all:"All", search:"Search…", new_invoice:"New invoice", new_lead:"New lead", new_product:"New product", new_task:"New task", create:"Create", save:"Save", cancel:"Cancel", close:"Close",
+    f_customer:"Customer ID", f_market:"Market", f_class:"Product type (for tax)", f_amount:"Amount before tax", f_name:"Name", f_email:"Email", f_company:"Company", f_category:"Category", f_price:"Price (₪, incl. VAT)", f_desc:"Description", f_title:"Task", f_instock:"In stock",
+    th_no:"No.", th_customer:"Customer", th_market:"Market", th_net:"Net", th_tax:"Tax", th_total:"Total", th_status:"Status", th_doc:"Document", th_created:"Created", th_name:"Name", th_email:"Email", th_company:"Company",
+    open_pdf:"PDF", mark_paid:"Mark paid", done:"Done", no_rows:"Nothing to show", in_stock:"In stock", out_stock:"Out of stock", tax_in:"Tax in 5 markets",
+    prev_title:"Tax engine preview", prev_rule:"Rule applied", prev_tax:"Tax", prev_total:"Total", prev_note:"The final figures are computed server-side by WF1 with the same rule.", inherits:"inherits standard rate", fallback:"default 18%",
+    created_ok:"Created: the n8n automations take it from here", saved_ok:"Saved", demo_saved:"Demo mode: saved in this browser only",
+    t_matrix:"Tax rule matrix", t_matrix_h:"Click a cell to edit · dashed = inherits the market's standard rate", t_asof:"As of", t_calc:"One product, five tax answers", t_calc_h:"Same net price, each market under its own rules",
+    t_product:"Product", t_net:"Net price (₪)", t_lowest:"Lowest tax", t_rules:"All rules", t_rules_h:"Including history: the rule is picked by invoice date", t_add:"New rule", t_edit:"Edit tax rule", t_newrule:"New tax rule",
+    t_rate:"Rate (%)", t_label:"Label on invoice", t_treat:"Treatment", t_from:"Valid from", t_to:"Valid to", t_active:"Active", t_notes:"Notes / source",
+    t_how:"How it works", t_flow1:"New invoice", t_flow2:"WF1 finds a rule: market + product type + date", t_flow3:"No specific rule? Market's standard rate", t_flow4:"Tax, total and label written to Airtable",
+    t_local:"The API doesn't expose TaxRules yet: showing the seed copy (read-only).", t_fx:"Converted to ₪ at indicative rates, for comparison only.", t_tax_local:"Tax", t_in_ils:"≈",
+    chat_title:"Nativ assistant", chat_sub:"AI agent in n8n · reads Airtable", chat_ph:"Ask anything about the business…", chat_hi:"Hi! Ask me about invoices, leads, tasks or tax rules.", chat_demo:"In demo mode the agent isn't connected. Enter a key in Connection settings to talk to the live n8n AI agent.", ask:"Ask",
+    sug1:"How many open invoices are there?", sug2:"What's the VAT on a hearing aid in Germany?", sug3:"Which leads are interested?",
+    banner:"<b>Demo mode.</b> These numbers are sample data. Enter a key to see the live Airtable data.", connect:"Connect",
+    set_title:"Connect to n8n", set_p:"WF13's webhook URL and key. Stored only in this browser, never in the code or on GitHub. A demo key allows viewing and chat only.", set_url:"Webhook URL", set_key:"Key", set_connect:"Connect to live data", set_demo:"Continue with demo data", set_clear:"Disconnect",
+    err_net:"Can't reach the server", read_only:"The demo key allows viewing and chat only",
+  },
+};
+
+/* ---------- State ---------- */
+const S = {
+  lang: localStorage.getItem("nhLang") || "he",
+  view: (location.hash || "#dashboard").slice(1),
+  data: {}, rulesLocal: false, demo: null,
+  asOf: new Date().toISOString().slice(0, 10),
+  filters: {}, q: {},
+};
+const t = (k) => (I18N[S.lang][k] ?? I18N.en[k] ?? k);
+const L = (o) => o ? (o[S.lang] ?? o.en ?? "") : "";
+const cfg = () => ({ url: localStorage.getItem("erpUrl") || DEFAULT_URL, key: localStorage.getItem("erpKey") || "" });
+const isDemo = () => !cfg().key;
+
+/* ---------- Formatting ---------- */
+const money = (n, cur = "ILS", compact = false) => {
+  const v = Number(n || 0);
+  try { return new Intl.NumberFormat(S.lang === "he" ? "he-IL" : "en-US", { style:"currency", currency:cur, maximumFractionDigits: compact || cur === "KES" ? 0 : 2, minimumFractionDigits: compact || cur === "KES" ? 0 : 2, notation: compact && Math.abs(v) >= 1e5 ? "compact" : "standard" }).format(v); }
+  catch { return cur + " " + v.toFixed(2); }
+};
+const pct = (r) => (Math.round(Number(r || 0) * 10000) / 100).toLocaleString(S.lang === "he" ? "he-IL" : "en-US") + "%";
+const dateFmt = (s) => s ? new Date(s).toLocaleDateString(S.lang === "he" ? "he-IL" : "en-GB", { day:"numeric", month:"short", year:"numeric" }) : "";
+const toILS = (amount, mk) => Number(amount || 0) / (MARKETS[mk || "IL"]?.fx || 1);
+const curOf = (mk) => MARKETS[mk || "IL"]?.cur || "ILS";
+const statusChip = (s) => { if (!s) return ""; const m = STATUS[s]; return `<span class="chip ${m?.c || ""}"><span class="d"></span>${esc(m ? L(m) : s)}</span>`; };
+const mkLabel = (mk) => `<span class="mk">${flag(mk || "IL")}${esc(L(MARKETS[mk || "IL"]) || mk)}</span>`;
+const pName = (p) => (S.lang === "en" && p.NameEn) || p.Name || "";
+const pCat = (p) => (S.lang === "en" && p.CategoryEn) || p.Category || "";
+
+/* ---------- Tax engine (mirrors WF1's lookup) ---------- */
+function isActive(r) { return r.Active === true || r.Active === "true" || r.Active === 1; }
+function findRule(rules, market, taxClass, date) {
+  const d = (date || new Date().toISOString()).slice(0, 10);
+  const ok = (r) => r.Jurisdiction === market && isActive(r) && (!r.ValidFrom || r.ValidFrom <= d) && (!r.ValidTo || r.ValidTo >= d);
+  const newest = (a, b) => String(b.ValidFrom || "").localeCompare(String(a.ValidFrom || ""));
+  const cls = taxClass || "standard";
+  let r = rules.filter(x => ok(x) && (x.TaxClass || "standard") === cls).sort(newest)[0];
+  if (r) return { ...r, Rate: Number(r.Rate) || 0, inherited: false };
+  r = rules.filter(x => ok(x) && (x.TaxClass || "standard") === "standard").sort(newest)[0];
+  if (r) return { ...r, Rate: Number(r.Rate) || 0, inherited: cls !== "standard" };
+  if (market === "IL") return { Rate: 0.18, Label: "מע\"מ 18%", Treatment: "standard", fallback: true };
+  return { Rate: 0, Label: "—", Treatment: "exempt", missing: true };
+}
+
+/* ---------- API ---------- */
 async function api(body) {
   const { url, key } = cfg();
-  if (!url) { settings.showModal(); throw new Error("חסרה כתובת webhook"); }
-  if (!key) { settings.showModal(); throw new Error("כדי להתחבר יש להזין מפתח ב\"הגדרות חיבור\""); }
-  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, key, locale: "he" }) });
-  const out = await res.json().catch(() => ({ ok: false, error: { message: "תשובה לא תקינה מהשרת (" + res.status + ")" } }));
-  if (!out.ok) throw new Error(out.error?.message || "שגיאה");
+  let res;
+  try { res = await fetch(url, { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ ...body, key, locale: S.lang }) }); }
+  catch { throw Object.assign(new Error(t("err_net")), { code:"NETWORK" }); }
+  const out = await res.json().catch(() => ({ ok:false, error:{ code:"BAD_RESPONSE", message:"HTTP " + res.status } }));
+  if (!out.ok) {
+    const code = out.error?.code || "ERROR";
+    throw Object.assign(new Error(code === "READ_ONLY" ? t("read_only") : (out.error?.message || "Error")), { code });
+  }
   return out.data;
 }
-
 async function rows(table, force) {
-  if (!cache[table] || force) cache[table] = await api({ action: "list", table });
-  return cache[table];
+  if (isDemo()) { S.demo = S.demo || buildDemo(); return S.demo[table]; }
+  if (S.data[table] && !force) return S.data[table];
+  if (table === "TaxRules") {
+    try { S.data.TaxRules = await api({ action:"list", table:"TaxRules" }); S.rulesLocal = false; }
+    catch (e) { if (["BAD_TABLE","AIRTABLE_ERROR"].includes(e.code)) { S.data.TaxRules = SEED_RULES; S.rulesLocal = true; } else throw e; }
+    return S.data.TaxRules;
+  }
+  S.data[table] = await api({ action:"list", table });
+  return S.data[table];
+}
+async function write(action, table, payload, id) {
+  if (isDemo()) {
+    S.demo = S.demo || buildDemo();
+    if (action === "create") S.demo[table].unshift({ id: "d" + Date.now(), Created: new Date().toISOString(), ...payload });
+    else Object.assign(S.demo[table].find(r => r.id === id) || {}, payload);
+    toast(t("demo_saved")); return;
+  }
+  await api({ action, table, payload, ...(id ? { id } : {}) });
+  delete S.data[table];
+  toast(action === "create" ? t("created_ok") : t("saved_ok"));
 }
 
-function setStatus(text, cls = "muted") { $("status").className = cls; $("status").textContent = text; }
-
-function renderNav() {
-  $("nav").innerHTML = ["Dashboard", ...Object.keys(TABLES)].map(t =>
-    `<button class="${t === current ? "active" : ""}" onclick="go('${t}')">${t === "Dashboard" ? "דשבורד" : TABLES[t].title}</button>`).join("");
+/* ---------- Shell ---------- */
+const VIEWS = [
+  ["dashboard","home"], ["invoices","invoice"], ["leads","leads"], ["products","box"], ["tasks","tasks"], ["tax","tax"],
+];
+function renderShell() {
+  document.documentElement.lang = S.lang; document.documentElement.dir = S.lang === "he" ? "rtl" : "ltr";
+  $("logo").innerHTML = `<svg viewBox="0 0 32 32" width="26" height="26"><path d="M6 25c5-1 6-6 10-10s6-4 10-9" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="6" cy="25" r="2.8" fill="#FCD34D"/><circle cx="26" cy="6" r="2.8" fill="#fff"/></svg>`;
+  $("brandTag").textContent = t("tag");
+  $("nav").innerHTML = `<div class="nav-sep">${t("ops")}</div>` + VIEWS.map(([v, ic]) =>
+    (v === "tax" ? `<div class="nav-sep">${t("engine")}</div>` : "") +
+    `<button class="${S.view === v ? "active" : ""}" onclick="go('${v}')">${icon(ic)}<span>${t(v)}</span>${v === "tax" ? `<span class="badge">5</span>` : ""}</button>`).join("");
+  $("footText").textContent = t("foot");
+  $("footFlags").innerHTML = MKEYS.map(flag).join("");
+  $("pageTitle").textContent = t(S.view);
+  $("pageSub").textContent = t("sub_" + S.view);
+  $("langHe").className = S.lang === "he" ? "on" : ""; $("langEn").className = S.lang === "en" ? "on" : "";
+  const demo = isDemo();
+  $("connPill").className = "pill " + (demo ? "demo" : "live"); $("connText").textContent = demo ? t("demo") : t("live");
+  $("connPill").style.cursor = "pointer"; $("connPill").onclick = openSettings;
+  $("refreshBtn").innerHTML = icon("refresh"); $("refreshBtn").title = t("refresh");
+  $("settingsBtn").innerHTML = icon("gear"); $("settingsBtn").title = t("settings");
+  $("banner").innerHTML = demo ? `<div class="banner">${icon("spark")}<div>${t("banner")}</div><div class="spacer"></div><button class="btn sm" onclick="openSettings()">${t("connect")}</button></div>` : "";
+  $("fab").innerHTML = icon("chat") + `<span>${t("chat_title")}</span>`;
+  $("chatAv").innerHTML = icon("spark"); $("chatTitle").textContent = t("chat_title"); $("chatSub").textContent = t("chat_sub");
+  $("chatClose").innerHTML = icon("x"); $("chatin").placeholder = t("chat_ph"); $("chatSend").innerHTML = icon("send");
+  $("sugs").innerHTML = ["sug1","sug2","sug3"].map(k => `<button type="button" onclick="ask(this.textContent)">${esc(t(k))}</button>`).join("");
+  if (!$("chatlog").children.length) addMsg(t("chat_hi"), "bot");
 }
-function go(t) { current = t; render(); }
+function go(v) { S.view = v; location.hash = v; render(); window.scrollTo({ top:0 }); }
+function setLang(l) { S.lang = l; localStorage.setItem("nhLang", l); render(); }
+async function refreshAll() { S.data = {}; await render(); toast(t("refresh") + " ✓"); }
 
 async function render() {
-  renderNav();
-  setStatus("טוען…");
+  renderShell();
+  const v = $("view");
+  v.innerHTML = `<div class="grid g4">${[1,2,3,4].map(() => `<div class="card"><div class="skeleton" style="width:50%"></div><br><div class="skeleton" style="height:28px;width:70%"></div></div>`).join("")}</div>`;
   try {
-    if (current === "Dashboard") await renderDashboard(); else await renderTable(current);
-    setStatus("");
-  } catch (e) { setStatus(e.message, "err"); }
+    const fn = { dashboard:viewDashboard, invoices:viewInvoices, leads:viewLeads, products:viewProducts, tasks:viewTasks, tax:viewTax }[S.view] || viewDashboard;
+    await fn(v);
+  } catch (e) {
+    v.innerHTML = `<div class="card empty">${icon("x")}<p><b>${esc(e.message)}</b></p><button class="btn" onclick="openSettings()">${t("settings")}</button></div>`;
+  }
 }
 
-async function renderDashboard() {
-  const [inv, leads, tasks] = await Promise.all([rows("Invoices"), rows("Leads"), rows("Tasks")]);
-  const now = new Date();
-  const thisMonth = inv.filter(r => { const d = new Date(r.Created); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); });
-  const revenue = thisMonth.filter(r => ["Issued", "Paid"].includes(r.Status)).reduce((s, r) => s + Number(r.Total || 0), 0);
+/* ---------- Charts ---------- */
+function columnChart(items, fmt) {
+  const W = 640, H = 230, P = { l: 8, r: 8, t: 14, b: 30 };
+  const max = Math.max(1, ...items.map(i => i.value)) * 1.12;
+  const bw = (W - P.l - P.r) / items.length, barW = Math.min(46, bw * .56);
+  const y = (v) => P.t + (H - P.t - P.b) * (1 - v / max);
+  const grid = [0, .25, .5, .75, 1].map(f => { const yy = y(max * f / 1.12); return `<line x1="${P.l}" x2="${W - P.r}" y1="${yy}" y2="${yy}" stroke="#EEF2F6"/>`; }).join("");
+  const bars = items.map((it, i) => {
+    const x = P.l + bw * i + (bw - barW) / 2, yy = y(it.value), h = Math.max(0, H - P.b - yy), r = Math.min(6, h / 2);
+    const d = h > 0 ? `M${x},${H - P.b} V${yy + r} Q${x},${yy} ${x + r},${yy} H${x + barW - r} Q${x + barW},${yy} ${x + barW},${yy + r} V${H - P.b} Z` : "";
+    return `<path class="bar" data-i="${i}" d="${d}"/><text x="${x + barW / 2}" y="${H - 9}" text-anchor="middle" font-size="12" fill="#64748B">${esc(it.label)}</text>
+      ${i === items.length - 1 && it.value ? `<text x="${x + barW / 2}" y="${yy - 6}" text-anchor="middle" font-size="12" font-weight="700" fill="#0F172A">${esc(fmt(it.value))}</text>` : ""}
+      <rect class="hit" data-i="${i}" x="${P.l + bw * i}" y="${P.t}" width="${bw}" height="${H - P.t - P.b}"/>`;
+  }).join("");
+  return `<div class="chart" dir="ltr" data-tips='${esc(JSON.stringify(items.map(i => i.tip)))}'><svg viewBox="0 0 ${W} ${H}" role="img">${grid}<line x1="${P.l}" x2="${W - P.r}" y1="${H - P.b}" y2="${H - P.b}" stroke="#CBD5E1"/>${bars}</svg><div class="tip"></div></div>`;
+}
+function wireCharts(root) {
+  root.querySelectorAll(".chart").forEach(ch => {
+    const tips = JSON.parse(ch.dataset.tips || "[]"), tip = ch.querySelector(".tip"), svg = ch.querySelector("svg");
+    ch.querySelectorAll("rect.hit").forEach(h => {
+      h.addEventListener("mouseenter", () => {
+        const i = +h.dataset.i; ch.querySelectorAll(".bar").forEach(b => b.classList.toggle("hot", +b.dataset.i === i));
+        const bar = ch.querySelector(`.bar[data-i="${i}"]`).getBoundingClientRect(), box = ch.getBoundingClientRect();
+        tip.innerHTML = tips[i]; tip.style.left = (bar.left - box.left + bar.width / 2) + "px"; tip.style.top = (bar.top - box.top) + "px"; tip.classList.add("on");
+      });
+      h.addEventListener("mouseleave", () => { tip.classList.remove("on"); ch.querySelectorAll(".bar").forEach(b => b.classList.remove("hot")); });
+    });
+  });
+}
+const hbars = (items, fmt) => {
+  const max = Math.max(1, ...items.map(i => i.value));
+  return `<div class="hbars">${items.map(i => `<div class="hbar"><div class="mk" style="overflow:hidden">${i.label}</div><div class="track"><div class="fill" style="width:${Math.max(2, i.value / max * 100)}%"></div></div><div class="v num">${fmt(i.value)}</div></div>`).join("")}</div>`;
+};
+
+/* ---------- Views ---------- */
+async function viewDashboard(v) {
+  const [inv, leads, tasks, rules] = await Promise.all([rows("Invoices"), rows("Leads"), rows("Tasks"), rows("TaxRules")]);
+  const now = new Date(), h = now.getHours();
+  const sameMonth = (d, ref) => d.getMonth() === ref.getMonth() && d.getFullYear() === ref.getFullYear();
+  const billed = inv.filter(r => ["Issued", "Paid"].includes(r.Status));
+  const rev = billed.filter(r => sameMonth(new Date(r.Created), now)).reduce((s, r) => s + toILS(r.Total, r.Market), 0);
+  const prevRef = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const prevRev = billed.filter(r => sameMonth(new Date(r.Created), prevRef)).reduce((s, r) => s + toILS(r.Total, r.Market), 0);
   const open = inv.filter(r => ["Validated", "Issued"].includes(r.Status));
-  const openSum = open.reduce((s, r) => s + Number(r.Total || 0), 0);
-  const byStatus = leads.reduce((m, r) => (m[r.Status || "ללא"] = (m[r.Status || "ללא"] || 0) + 1, m), {});
-  const openTasks = tasks.filter(t => t.Status !== "Done");
-  $("view").innerHTML = `
-    <div class="kpis">
-      <div class="card kpi"><div class="label">הכנסות החודש</div><div class="value">${ils(revenue)}</div></div>
-      <div class="card kpi"><div class="label">חשבוניות פתוחות</div><div class="value">${open.length}</div><div class="muted">${ils(openSum)}</div></div>
-      <div class="card kpi"><div class="label">לידים</div><div class="value">${leads.length}</div></div>
-      <div class="card kpi"><div class="label">משימות פתוחות</div><div class="value">${openTasks.length}</div></div>
-    </div>
-    <div class="card" style="margin-bottom:16px"><h3 style="margin-top:0">לידים לפי סטטוס</h3>
-      ${Object.entries(byStatus).map(([s, n]) => `<span class="pill">${esc(s)}: ${n}</span>`).join(" ") || '<span class="muted">אין לידים עדיין</span>'}</div>
-    <div class="card"><h3 style="margin-top:0">משימות להיום</h3>
-      <table><tr><th>משימה</th><th>סטטוס</th><th></th></tr>
-      ${openTasks.map(t => `<tr><td>${esc(t.Title)}</td><td>${esc(t.Status)}</td><td><button class="btn small" onclick="setField('Tasks','${t.id}','Status','Done')">בוצע</button></td></tr>`).join("") || '<tr><td colspan="3" class="muted">אין משימות פתוחות</td></tr>'}
-      </table></div>`;
-}
+  const openSum = open.reduce((s, r) => s + toILS(r.Total, r.Market), 0);
+  const openTasks = tasks.filter(x => x.Status !== "Done");
+  const interested = leads.filter(l => l.Status === "Interested").length;
+  const months = [...Array(6)].map((_, i) => new Date(now.getFullYear(), now.getMonth() - 5 + i, 1));
+  const monthFmt = new Intl.DateTimeFormat(S.lang === "he" ? "he-IL" : "en-US", { month:"short" });
+  const series = months.map(m => { const val = billed.filter(r => sameMonth(new Date(r.Created), m)).reduce((s, r) => s + toILS(r.Total, r.Market), 0);
+    const n = billed.filter(r => sameMonth(new Date(r.Created), m)).length;
+    return { label: monthFmt.format(m), value: val, tip: `<b>${esc(monthFmt.format(m))}</b> · ${esc(money(val, "ILS", true))} · ${n} ${esc(t("invoices"))}` }; });
+  const byMk = MKEYS.map(mk => ({ label: mkLabel(mk), value: billed.filter(r => (r.Market || "IL") === mk).reduce((s, r) => s + toILS(r.Total, r.Market), 0) })).sort((a, b) => b.value - a.value);
+  const stOrder = ["New","Contacted","Interested","Not interested","Duplicate","Invalid","Demo"];
+  const byStatus = Object.entries(leads.reduce((m, r) => (m[r.Status || "New"] = (m[r.Status || "New"] || 0) + 1, m), {}))
+    .sort((a, b) => (stOrder.indexOf(a[0]) + 99) % 99 - (stOrder.indexOf(b[0]) + 99) % 99)
+    .map(([s, n]) => ({ label: statusChip(s), value: n }));
+  const delta = prevRev ? Math.round((rev - prevRev) / prevRev * 100) : null;
+  const activeRules = rules.filter(isActive).length;
+  const recent = [...inv].filter(r => r.InvoiceNumber).sort((a, b) => String(b.Created).localeCompare(String(a.Created))).slice(0, 5);
 
-async function renderTable(table) {
-  const def = TABLES[table];
-  const data = await rows(table);
-  $("view").innerHTML = `
-    <div class="card" style="margin-bottom:16px">
-      <h3 style="margin-top:0">${def.title} חדש/ה</h3>
-      <form id="newform" class="grid2">
-        ${def.form.map(([f, label, type]) => `<label>${label}<input name="${f}" type="${type}" ${type === "number" ? 'step="0.01"' : ""} required></label>`).join("")}
-        <div><button class="btn">יצירה</button> <span id="formmsg"></span></div>
-      </form>
-      ${table === "Invoices" ? '<p class="muted">מע"מ, מספר רץ והמסמך בדרייב נוצרים אוטומטית (WF1 ו-WF8) תוך דקה-שתיים.</p>' : ""}
-      ${table === "Leads" ? '<p class="muted">סינון כפילויות (WF3) ומייל ראשון (WF4a) רצים אוטומטית.</p>' : ""}
+  v.innerHTML = `
+  <section class="hero fade">
+    <svg class="path" viewBox="0 0 360 220"><path d="M10 200 C 90 190, 110 120, 180 110 S 280 60, 350 20" stroke="#99F6E4" stroke-width="2" stroke-dasharray="6 8" fill="none"/>${[[10,200],[180,110],[350,20]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="6" fill="#FCD34D"/>`).join("")}</svg>
+    <h2>${t(h < 12 ? "hello_m" : h < 18 ? "hello_a" : "hello_e")} 👋</h2>
+    <p>${t("hero_p")}</p>
+    <div class="stats">
+      <div class="stat"><b>${MKEYS.length}</b>${t("s_markets")}</div><div class="stat"><b>${activeRules}</b>${t("s_rules")}</div>
+      <div class="stat"><b>11</b>${t("s_autos")}</div><div class="stat"><b>2</b>${t("s_langs")} · עברית / English</div>
     </div>
-    <div class="card">
-      <div class="row"><input id="q" placeholder="חיפוש…" style="max-width:260px">
-        <select id="st" style="max-width:180px"><option value="">כל הסטטוסים</option>${[...new Set(data.map(r => r.Status).filter(Boolean))].map(s => `<option>${esc(s)}</option>`).join("")}</select>
-        <button class="btn small" onclick="refresh()">רענון</button></div>
-      <div id="tbl"></div>
-    </div>`;
+  </section>
+  <section class="grid g4">
+    ${kpi("cash", "", t("k_rev"), money(rev, "ILS", true), `${delta === null ? "" : `<span class="chip ${delta >= 0 ? "ok" : "bad"}">${delta >= 0 ? "▲" : "▼"} ${Math.abs(delta)}%</span>`}<span>${t("k_rev_f")}</span>`)}
+    ${kpi("invoice", "amber", t("k_open"), open.length, `<span>${money(openSum, "ILS", true)}</span>`)}
+    ${kpi("leads", "blue", t("k_leads"), leads.length, `<span class="chip ok">${interested} ${t("k_interested")}</span>`)}
+    ${kpi("tasks", "violet", t("k_tasks"), openTasks.length, `<span>${t("k_today")}</span>`)}
+  </section>
+  <section class="grid g-2-1">
+    <div class="card fade"><div class="head"><h3>${t("c_rev")}</h3><span class="hint">${t("c_rev_h")}</span></div>${columnChart(series, (x) => money(x, "ILS", true))}</div>
+    <div class="card fade"><div class="head"><h3>${t("c_mk")}</h3><span class="hint">${t("c_mk_h")}</span></div>${hbars(byMk, (x) => money(x, "ILS", true))}
+      <p class="faint" style="margin:14px 0 0">${t("t_fx")}</p></div>
+  </section>
+  <section class="grid g-1-1-1">
+    <div class="card fade"><div class="head"><h3>${t("c_leads")}</h3><span class="spacer"></span><button class="linkbtn" onclick="go('leads')">${t("leads")} ${icon("arrow", 'style="width:14px;height:14px"')}</button></div>${byStatus.length ? hbars(byStatus, (x) => x) : `<div class="empty">${t("no_rows")}</div>`}</div>
+    <div class="card fade"><div class="head"><h3>${t("c_tasks")}</h3><span class="spacer"></span><button class="btn sm ghost" onclick="openForm('Tasks')">${icon("plus")}</button></div>
+      <div class="list">${openTasks.slice(0, 6).map(taskRow).join("") || `<div class="empty">✓ ${t("no_rows")}</div>`}</div></div>
+    <div class="card fade"><div class="head"><h3>${t("c_recent")}</h3><span class="spacer"></span><button class="linkbtn" onclick="go('invoices')">${t("invoices")} ${icon("arrow", 'style="width:14px;height:14px"')}</button></div>
+      <div class="list">${recent.map(r => `<div class="li">${flag(r.Market || "IL")}<div class="grow"><div class="t">#${esc(r.InvoiceNumber)} · ${esc(r.CustomerId)}</div><div class="faint"><bdi>${esc(r.TaxLabel || "מע\"מ 18%")}</bdi> · ${dateFmt(r.Created)}</div></div><div style="text-align:end"><div class="num" style="font-weight:700">${money(r.Total, curOf(r.Market))}</div>${statusChip(r.Status)}</div></div>`).join("") || `<div class="empty">${t("no_rows")}</div>`}</div></div>
+  </section>
+  <section class="card fade"><div class="head"><h3>${t("c_autos")}</h3><span class="chip ok"><span class="d"></span>${t("c_autos_h")}</span></div>
+    <div class="autos">${AUTOMATIONS.map(([c, ic, n, d]) => `<div class="auto"><span class="code">${c}</span><div><div class="nm">${esc(L(n))}</div><div class="ds">${esc(L(d))}</div></div></div>`).join("")}</div></section>`;
+  wireCharts(v);
+}
+const kpi = (ic, tone, label, value, foot) => `<div class="card kpi fade"><div class="top-row"><span class="ico ${tone}">${icon(ic)}</span>${label}</div><div class="kpi-value num">${value}</div><div class="foot">${foot}</div></div>`;
+const taskRow = (x) => `<div class="li"><button class="check ${x.Status === "Done" ? "on" : ""}" title="${t("done")}" onclick="setField('Tasks','${x.id}','Status','${x.Status === "Done" ? "Open" : "Done"}')">${x.Status === "Done" ? icon("check", 'style="width:14px;height:14px;stroke-width:3"') : ""}</button><div class="grow"><div class="t" style="${x.Status === "Done" ? "text-decoration:line-through;color:var(--ink-3)" : ""}">${esc((S.lang === "en" && x.TitleEn) || x.Title)}</div></div>${statusChip(x.Status)}</div>`;
+
+function tableShell(table, statuses, extraFilter = "") {
+  const f = S.filters[table] || "";
+  return `<div class="toolbar">
+      <div class="search">${icon("search")}<input id="q" placeholder="${t("search")}" value="${esc(S.q[table] || "")}"></div>
+      <div class="filters">${["", ...statuses].map(s => `<button class="${f === s ? "on" : ""}" onclick="S.filters['${table}']='${s}';render()">${s ? esc(L(STATUS[s]) || s) : t("all")}</button>`).join("")}</div>${extraFilter}
+      <div class="spacer"></div>
+      <button class="btn" onclick="openForm('${table}')">${icon("plus")} ${t({ Invoices:"new_invoice", Leads:"new_lead", Products:"new_product", Tasks:"new_task" }[table])}</button></div>`;
+}
+function bindSearch(table, draw) { const q = $("q"); q.oninput = () => { S.q[table] = q.value; draw(); }; draw(); }
+const match = (table, r) => { const q = (S.q[table] || "").toLowerCase(); return !q || JSON.stringify(r).toLowerCase().includes(q); };
+
+async function viewInvoices(v) {
+  const data = await rows("Invoices");
+  const sts = [...new Set(data.map(r => r.Status).filter(Boolean))];
+  const mf = S.filters.InvMk || "";
+  v.innerHTML = `<div class="card fade">${tableShell("Invoices", sts, `<select class="filters" style="border:1px solid var(--line);border-radius:999px;padding:5px 10px;background:#fff;font-weight:600;color:var(--ink-2)" onchange="S.filters.InvMk=this.value;render()"><option value="">🌍 ${t("th_market")}: ${t("all")}</option>${MKEYS.map(m => `<option value="${m}" ${mf === m ? "selected" : ""}>${esc(L(MARKETS[m]))}</option>`).join("")}</select>`)}<div class="tbl-wrap" id="tbl"></div></div>`;
   const draw = () => {
-    const q = $("q").value.toLowerCase(), st = $("st").value;
-    const list = data.filter(r => (!st || r.Status === st) && (!q || JSON.stringify(r).toLowerCase().includes(q)));
-    $("tbl").innerHTML = `<table><tr>${def.cols.map(c => `<th>${HE[c] || c}</th>`).join("")}<th></th></tr>
-      ${list.map(r => `<tr>${def.cols.map(c => `<td>${cell(c, r[c])}</td>`).join("")}<td>${actions(table, r)}</td></tr>`).join("") || `<tr><td colspan="${def.cols.length + 1}" class="muted">אין רשומות</td></tr>`}</table>`;
+    const list = data.filter(r => (!S.filters.Invoices || r.Status === S.filters.Invoices) && (!mf || (r.Market || "IL") === mf) && match("Invoices", r))
+      .sort((a, b) => String(b.Created).localeCompare(String(a.Created)));
+    $("tbl").innerHTML = `<table><thead><tr><th>${t("th_no")}</th><th>${t("th_customer")}</th><th>${t("th_market")}</th><th class="n">${t("th_net")}</th><th>${t("th_tax")}</th><th class="n">${t("th_total")}</th><th>${t("th_status")}</th><th>${t("th_doc")}</th><th>${t("th_created")}</th><th></th></tr></thead><tbody>
+      ${list.map(r => { const c = curOf(r.Market); return `<tr><td><b>${esc(r.InvoiceNumber || "—")}</b></td><td>${esc(r.CustomerId || "")}</td><td>${mkLabel(r.Market)}</td><td class="n num">${r.Amount !== undefined ? money(r.Amount, c) : ""}</td>
+        <td>${r.VatAmount !== undefined ? `<div class="num">${money(r.VatAmount, c)}</div><div class="faint"><bdi>${esc(r.TaxLabel || "מע\"מ 18%")}</bdi></div>` : (r.ErrorNote ? `<span class="faint" style="color:var(--bad)">${esc(r.ErrorNote)}</span>` : "")}</td>
+        <td class="n num"><b>${r.Total !== undefined ? money(r.Total, c) : ""}</b></td><td>${statusChip(r.Status)}</td>
+        <td>${r.PdfUrl ? `<a class="linkbtn" href="${esc(r.PdfUrl)}" target="_blank" rel="noopener">${icon("drive", 'style="width:15px;height:15px"')} ${t("open_pdf")}</a>` : ""}</td><td class="faint">${dateFmt(r.Created)}</td>
+        <td>${r.Status === "Issued" ? `<button class="btn sm ghost" onclick="setField('Invoices','${r.id}','Status','Paid')">${t("mark_paid")}</button>` : ""}</td></tr>`; }).join("") || `<tr><td colspan="10" class="empty">${t("no_rows")}</td></tr>`}</tbody></table>`;
   };
-  $("q").oninput = draw; $("st").onchange = draw; draw();
-  $("newform").onsubmit = async (e) => {
-    e.preventDefault();
-    const payload = Object.fromEntries(new FormData(e.target));
-    def.form.forEach(([f, , type]) => { if (type === "number") payload[f] = Number(payload[f]); });
-    if (table === "Tasks") payload.Status = "Open";
-    $("formmsg").textContent = "שולח…"; $("formmsg").className = "muted";
-    try { await api({ action: "create", table, payload }); $("formmsg").textContent = "נוצר"; $("formmsg").className = "okmsg"; e.target.reset(); delete cache[table]; setTimeout(render, 600); }
-    catch (err) { $("formmsg").textContent = err.message; $("formmsg").className = "err"; }
-  };
+  bindSearch("Invoices", draw);
 }
 
-function cell(col, v) {
-  if (col === "PdfUrl") return v ? `<a href="${esc(v)}" target="_blank" rel="noopener">פתיחה</a>` : "";
-  if (["Amount", "VatAmount", "Total", "Price"].includes(col)) return v === undefined ? "" : ils(v);
-  if (col === "Created") return date(v);
-  if (col === "InStock") return v ? "כן" : "לא";
-  if (col === "Status") return v ? `<span class="pill">${esc(v)}</span>` : "";
-  return esc(v);
+async function viewLeads(v) {
+  const data = await rows("Leads");
+  const sts = [...new Set(data.map(r => r.Status).filter(Boolean))];
+  v.innerHTML = `<div class="card fade">${tableShell("Leads", sts)}<div class="tbl-wrap" id="tbl"></div></div>`;
+  const draw = () => {
+    const list = data.filter(r => (!S.filters.Leads || r.Status === S.filters.Leads) && match("Leads", r)).sort((a, b) => String(b.Created).localeCompare(String(a.Created)));
+    $("tbl").innerHTML = `<table><thead><tr><th>${t("th_name")}</th><th>${t("th_email")}</th><th>${t("th_company")}</th><th>${t("th_status")}</th><th>${t("th_created")}</th></tr></thead><tbody>
+      ${list.map(r => `<tr><td><div class="mk"><span class="ico" style="width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--brand-50);color:var(--brand-800);font-weight:700;font-size:12px">${esc(String(r.Name || "?").trim().slice(0, 1).toUpperCase())}</span><b>${esc(r.Name)}</b></div></td><td dir="ltr" style="text-align:start">${esc(r.Email || "")}</td><td>${esc(r.Company || "")}</td><td>${statusChip(r.Status)}</td><td class="faint">${dateFmt(r.Created)}</td></tr>`).join("") || `<tr><td colspan="5" class="empty">${t("no_rows")}</td></tr>`}</tbody></table>`;
+  };
+  bindSearch("Leads", draw);
 }
-function actions(table, r) {
-  if (table === "Invoices" && r.Status === "Issued") return `<button class="btn small" onclick="setField('Invoices','${r.id}','Status','Paid')">סימון כשולם</button>`;
-  if (table === "Tasks" && r.Status !== "Done") return `<button class="btn small" onclick="setField('Tasks','${r.id}','Status','Done')">בוצע</button>`;
-  return "";
+
+const PIC = (p) => { const c = p.TaxClass, cat = String(p.Category || ""); return c === "hearing_aid" ? "ear" : c === "bp_monitor" ? "heart" : c === "glucose_meter" ? "drop" : /נשימה|Breath/.test(cat) ? "wind" : /חום|Fever/.test(cat) ? "thermo" : /כאב|Pain/.test(cat) ? "pulse" : /ניטור|monitor/i.test(cat) ? "scale" : "box"; };
+async function viewProducts(v) {
+  const [data, rules] = await Promise.all([rows("Products"), rows("TaxRules")]);
+  v.innerHTML = `<div class="toolbar"><div class="search">${icon("search")}<input id="q" placeholder="${t("search")}" value="${esc(S.q.Products || "")}"></div><div class="spacer"></div><button class="btn" onclick="openForm('Products')">${icon("plus")} ${t("new_product")}</button></div><div class="pgrid" id="tbl"></div>`;
+  const draw = () => {
+    $("tbl").innerHTML = data.filter(p => match("Products", p)).map(p => {
+      const taxes = MKEYS.map(mk => findRule(rules, mk, p.TaxClass, S.asOf)).map((r, i) => `<span class="chip ${TREAT[r.Treatment]?.cls || ""}" title="${esc(L(MARKETS[MKEYS[i]]))}: ${esc(r.Label)}">${flag(MKEYS[i])} ${pct(r.Rate)}</span>`).join("");
+      return `<div class="card pcard fade"><div class="pic">${icon(PIC(p))}</div><div class="name">${esc(pName(p))}</div>
+      <div class="row"><span class="chip brand">${esc(pCat(p))}</span>${p.TaxClass && p.TaxClass !== "standard" ? `<span class="chip violet">${esc(L(CLASSES[p.TaxClass]))}</span>` : ""}<span class="chip ${p.InStock ? "ok" : "bad"}"><span class="d"></span>${p.InStock ? t("in_stock") : t("out_stock")}</span></div>
+      <div class="price num">${money(p.Price, "ILS")}</div><div class="faint">${t("tax_in")}</div><div class="row">${taxes}</div></div>`; }).join("") || `<div class="empty">${t("no_rows")}</div>`;
+  };
+  bindSearch("Products", draw);
+}
+
+async function viewTasks(v) {
+  const data = await rows("Tasks");
+  v.innerHTML = `<div class="card fade" style="max-width:860px">${tableShell("Tasks", ["Open", "Done"])}<div class="list" id="tbl"></div></div>`;
+  const draw = () => { $("tbl").innerHTML = data.filter(r => (!S.filters.Tasks || r.Status === S.filters.Tasks) && match("Tasks", r)).sort((a, b) => (a.Status === "Done") - (b.Status === "Done")).map(taskRow).join("") || `<div class="empty">${t("no_rows")}</div>`; };
+  bindSearch("Tasks", draw);
+}
+
+/* ---------- Tax engine view ---------- */
+async function viewTax(v) {
+  const [rules, products] = await Promise.all([rows("TaxRules"), rows("Products")]);
+  S.calcProduct = S.calcProduct || (products.find(p => p.TaxClass === "hearing_aid") || products[0] || {}).id;
+  const p = products.find(x => x.id === S.calcProduct) || { TaxClass: "hearing_aid", Price: 2490, Name: "Hearing aid" };
+  if (S.calcNet === undefined || S.calcFor !== p.id) { S.calcNet = Math.round(Number(p.Price || 0) / 1.18 * 100) / 100; S.calcFor = p.id; }
+  const matrix = `<table class="matrix"><thead><tr><th></th>${MKEYS.map(mk => `<th><span class="mk">${flag(mk)}${esc(L(MARKETS[mk]))}</span></th>`).join("")}</tr></thead><tbody>
+    ${Object.keys(CLASSES).map(c => `<tr><th style="text-align:start"><span class="mk">${icon(CLASSES[c].ic, 'style="width:16px;height:16px;color:var(--brand-700)"')}${esc(L(CLASSES[c]))}</span></th>${MKEYS.map(mk => {
+      const r = findRule(rules, mk, c, S.asOf);
+      return `<td><button class="cell t-${r.Treatment || "standard"} ${r.inherited ? "inherit" : ""}" onclick="editRule('${mk}','${c}')"><span class="rate">${pct(r.Rate)}</span><span class="lab">${esc(r.inherited ? t("inherits") : r.fallback ? t("fallback") : r.Label)}</span></button></td>`; }).join("")}</tr>`).join("")}</tbody></table>`;
+  const res = MKEYS.map(mk => { const r = findRule(rules, mk, p.TaxClass, S.asOf); const net = S.calcNet * MARKETS[mk].fx; const tax = Math.round(net * r.Rate * 100) / 100; return { mk, r, net, tax, total: net + tax, ils: (net + tax) / MARKETS[mk].fx }; });
+  const minTax = Math.min(...res.map(x => x.r.Rate));
+  const sortedRules = [...rules].sort((a, b) => MKEYS.indexOf(a.Jurisdiction) - MKEYS.indexOf(b.Jurisdiction) || String(a.TaxClass).localeCompare(String(b.TaxClass)) || String(b.ValidFrom).localeCompare(String(a.ValidFrom)));
+
+  v.innerHTML = `
+  ${S.rulesLocal ? `<div class="banner" style="margin:0">${icon("spark")}<div>${t("t_local")}</div></div>` : ""}
+  <section class="card fade">
+    <div class="head"><h3>${t("t_how")}</h3></div>
+    <div class="flow"><span class="node">${icon("invoice")} ${t("t_flow1")}</span><span class="arrow">${icon("arrow")}</span><span class="node">${icon("bolt")} ${t("t_flow2")}</span><span class="arrow">${icon("arrow")}</span><span class="node">${icon("history")} ${t("t_flow3")}</span><span class="arrow">${icon("arrow")}</span><span class="node">${icon("check")} ${t("t_flow4")}</span></div>
+  </section>
+  <section class="card fade">
+    <div class="head"><h3>${t("t_calc")}</h3><span class="hint">${t("t_calc_h")}</span></div>
+    <div class="calc-bar">
+      <label class="field" style="flex:1;min-width:220px">${t("t_product")}<select onchange="S.calcProduct=this.value;S.calcNet=undefined;render()">${products.map(x => `<option value="${x.id}" ${x.id === p.id ? "selected" : ""}>${esc(pName(x))}</option>`).join("")}</select></label>
+      <label class="field" style="width:170px">${t("t_net")}<input type="number" min="0" step="0.01" value="${S.calcNet}" onchange="S.calcNet=Number(this.value)||0;render()"></label>
+      <label class="field" style="width:170px">${t("t_asof")}<input type="date" value="${S.asOf}" onchange="S.asOf=this.value||new Date().toISOString().slice(0,10);render()"></label>
+    </div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px">
+      ${res.map(x => `<div class="mcard ${x.r.Rate === minTax ? "best" : ""}"><div class="hd"><div class="mk" style="font-weight:700">${flag(x.mk)}${esc(L(MARKETS[x.mk]))}</div>${x.r.Rate === minTax ? `<span class="chip ok">${t("t_lowest")}</span>` : ""}</div>
+        <span class="chip ${TREAT[x.r.Treatment]?.cls || ""}" style="align-self:flex-start;white-space:normal">${esc(x.r.Label)}${x.r.inherited ? " · " + t("inherits") : ""}</span>
+        <div class="line"><span>${t("th_net")}</span><span class="num">${money(x.net, MARKETS[x.mk].cur)}</span></div>
+        <div class="line"><span>${t("t_tax_local")} ${pct(x.r.Rate)}</span><span class="num">${money(x.tax, MARKETS[x.mk].cur)}</span></div>
+        <div class="total num">${money(x.total, MARKETS[x.mk].cur)}</div>
+        <div class="faint">${t("t_in_ils")} ${money(x.ils, "ILS")}</div></div>`).join("")}
+    </div>
+    <div style="margin-top:16px">${hbars(res.map(x => ({ label: mkLabel(x.mk), value: Math.round(x.ils * 100) / 100 })), (n) => money(n, "ILS"))}</div>
+    <p class="faint" style="margin:10px 0 0">${t("t_fx")}</p>
+  </section>
+  <section class="card fade">
+    <div class="head"><h3>${t("t_matrix")}</h3><span class="hint">${t("t_matrix_h")}</span></div>
+    <div style="overflow:auto">${matrix}</div>
+    <div class="legend" style="margin-top:10px">${Object.entries(TREAT).map(([k, o]) => `<span><i class="cell t-${k}" style="min-height:0;padding:0;width:12px;height:12px"></i>${esc(L(o))}</span>`).join("")}<span><i style="border-style:dashed"></i>${t("inherits")}</span></div>
+  </section>
+  <section class="card fade">
+    <div class="head"><h3>${t("t_rules")}</h3><span class="hint">${t("t_rules_h")}</span><span class="spacer"></span><button class="btn" onclick="editRule()" ${S.rulesLocal ? "disabled" : ""}>${icon("plus")} ${t("t_add")}</button></div>
+    <div class="tbl-wrap"><table><thead><tr><th>${t("th_market")}</th><th>${t("f_class")}</th><th class="n">${t("t_rate")}</th><th>${t("t_label")}</th><th>${t("t_treat")}</th><th>${t("t_from")}</th><th>${t("t_to")}</th><th>${t("t_active")}</th><th></th></tr></thead><tbody>
+      ${sortedRules.map(r => `<tr style="${isActive(r) ? "" : "opacity:.5"}"><td>${mkLabel(r.Jurisdiction)}</td><td>${esc(L(CLASSES[r.TaxClass]) || r.TaxClass)}</td><td class="n num"><b>${pct(r.Rate)}</b></td><td>${esc(r.Label)}</td><td><span class="chip ${TREAT[r.Treatment]?.cls || ""}">${esc(L(TREAT[r.Treatment]) || r.Treatment)}</span></td><td class="faint num">${esc(r.ValidFrom || "")}</td><td class="faint num">${esc(r.ValidTo || "∞")}</td><td>${isActive(r) ? "✓" : ""}</td><td><button class="btn sm ghost" onclick="editRule(null,null,'${r.id}')" ${S.rulesLocal ? "disabled" : ""}>✎</button></td></tr>`).join("")}</tbody></table></div>
+  </section>`;
+}
+
+function editRule(mk, cls, id) {
+  const rules = (isDemo() ? S.demo.TaxRules : S.data.TaxRules) || [];
+  let r = id ? rules.find(x => x.id === id) : null;
+  if (!r && mk) { const f = findRule(rules, mk, cls, S.asOf); if (f.id && !f.inherited) r = rules.find(x => x.id === f.id); }
+  const base = r || { Jurisdiction: mk || "IL", TaxClass: cls || "standard", Rate: mk ? findRule(rules, mk, cls, S.asOf).Rate : 0, Treatment: "standard", ValidFrom: new Date().toISOString().slice(0, 10), Active: true, Label: "" };
+  if (S.rulesLocal) return toast(t("t_local"), true);
+  openDrawer(r ? t("t_edit") : t("t_newrule"), `
+    <label class="field">${t("f_market")}<select name="Jurisdiction">${MKEYS.map(m => `<option value="${m}" ${base.Jurisdiction === m ? "selected" : ""}>${esc(L(MARKETS[m]))}</option>`).join("")}</select></label>
+    <label class="field">${t("f_class")}<select name="TaxClass">${Object.keys(CLASSES).map(c => `<option value="${c}" ${base.TaxClass === c ? "selected" : ""}>${esc(L(CLASSES[c]))}</option>`).join("")}</select></label>
+    <div class="grid g2" style="gap:12px"><label class="field">${t("t_rate")}<input name="Rate" type="number" step="0.01" min="0" max="100" required value="${Math.round(Number(base.Rate || 0) * 10000) / 100}"></label>
+    <label class="field">${t("t_treat")}<select name="Treatment">${Object.keys(TREAT).map(k => `<option value="${k}" ${base.Treatment === k ? "selected" : ""}>${esc(L(TREAT[k]))}</option>`).join("")}</select></label></div>
+    <label class="field">${t("t_label")}<input name="Label" required value="${esc(base.Label || "")}" placeholder="VAT 16% / HST 13% / מע״מ 18%"></label>
+    <div class="grid g2" style="gap:12px"><label class="field">${t("t_from")}<input name="ValidFrom" type="date" required value="${esc(base.ValidFrom || "")}"></label><label class="field">${t("t_to")}<input name="ValidTo" type="date" value="${esc(base.ValidTo || "")}"></label></div>
+    <label class="mk" style="font-weight:600"><input type="checkbox" name="Active" ${isActive(base) ? "checked" : ""}> ${t("t_active")}</label>
+    <label class="field">${t("t_notes")}<textarea name="Notes" rows="3">${esc(base.Notes || "")}</textarea></label>`,
+    async (fd) => {
+      const payload = { Jurisdiction: fd.Jurisdiction, TaxClass: fd.TaxClass, Rate: Math.round(Number(fd.Rate) * 100) / 10000, Treatment: fd.Treatment, Label: fd.Label, ValidFrom: fd.ValidFrom, Active: !!fd.Active, Notes: fd.Notes || "", RuleName: `${fd.Jurisdiction} · ${fd.TaxClass}` };
+      if (fd.ValidTo) payload.ValidTo = fd.ValidTo; else if (r) payload.ValidTo = null;
+      await write(r ? "update" : "create", "TaxRules", payload, r?.id);
+    });
+}
+
+/* ---------- Forms (drawer) ---------- */
+function openDrawer(title, bodyHtml, onSubmit, extra) {
+  $("drawer").innerHTML = `<header><h3>${esc(title)}</h3><span class="spacer"></span><button class="iconbtn" onclick="closeDrawer()">${icon("x")}</button></header>
+    <form id="dform" style="display:contents"><div class="body">${bodyHtml}<div id="dprev"></div><div id="dmsg" class="faint"></div></div>
+    <footer><button class="btn" id="dsubmit">${t(S.view === "tax" ? "save" : "create")}</button><button type="button" class="btn ghost" onclick="closeDrawer()">${t("cancel")}</button></footer></form>`;
+  $("scrim").classList.add("on"); $("drawer").classList.add("on");
+  const form = $("dform");
+  if (extra) { form.oninput = () => extra(Object.fromEntries(new FormData(form))); extra(Object.fromEntries(new FormData(form))); }
+  setTimeout(() => form.querySelector("input,select")?.focus(), 200);
+  form.onsubmit = async (e) => {
+    e.preventDefault(); const btn = $("dsubmit"); btn.disabled = true; $("dmsg").textContent = "…";
+    try { await onSubmit(Object.fromEntries(new FormData(form))); closeDrawer(); render(); }
+    catch (err) { $("dmsg").innerHTML = `<span style="color:var(--bad)">${esc(err.message)}</span>`; btn.disabled = false; }
+  };
+}
+function closeDrawer() { $("scrim").classList.remove("on"); $("drawer").classList.remove("on"); }
+
+async function openForm(table) {
+  const F = (name, label, type = "text", attrs = "") => `<label class="field">${label}<input name="${name}" type="${type}" ${attrs}></label>`;
+  if (table === "Invoices") {
+    const rules = await rows("TaxRules");
+    openDrawer(t("new_invoice"), `${F("CustomerId", t("f_customer"), "text", 'required placeholder="C-1004"')}
+      <label class="field">${t("f_market")}<select name="Market">${MKEYS.map(m => `<option value="${m}">${esc(L(MARKETS[m]))} · ${MARKETS[m].cur}</option>`).join("")}</select></label>
+      <label class="field">${t("f_class")}<select name="TaxClass">${Object.keys(CLASSES).map(c => `<option value="${c}">${esc(L(CLASSES[c]))}</option>`).join("")}</select></label>
+      ${F("Amount", t("f_amount"), "number", 'required min="0.01" step="0.01" value="1000"')}`,
+      async (fd) => write("create", "Invoices", { CustomerId: fd.CustomerId, Amount: Number(fd.Amount), Market: fd.Market, TaxClass: fd.TaxClass }),
+      (fd) => { const r = findRule(rules, fd.Market, fd.TaxClass, new Date().toISOString()); const cur = curOf(fd.Market); const a = Number(fd.Amount) || 0, tax = Math.round(a * r.Rate * 100) / 100;
+        $("dprev").innerHTML = `<div class="preview"><b>${icon("bolt", 'style="width:15px;height:15px;vertical-align:-3px"')} ${t("prev_title")}</b>
+          <div class="line"><span>${t("prev_rule")}</span><span>${flag(fd.Market)} ${esc(r.Label)}${r.inherited ? " · " + t("inherits") : ""}</span></div>
+          <div class="line"><span>${t("th_net")}</span><span class="num">${money(a, cur)}</span></div>
+          <div class="line"><span>${t("prev_tax")} (${pct(r.Rate)})</span><span class="num">${money(tax, cur)}</span></div>
+          <div class="line tot"><span>${t("prev_total")}</span><span class="num">${money(a + tax, cur)}</span></div>
+          <span class="faint">${t("prev_note")}</span></div>`; });
+  } else if (table === "Leads") {
+    openDrawer(t("new_lead"), F("Name", t("f_name"), "text", "required") + F("Email", t("f_email"), "email", "required dir=ltr") + F("Company", t("f_company")),
+      async (fd) => write("create", "Leads", fd));
+  } else if (table === "Products") {
+    openDrawer(t("new_product"), F("Name", t("f_name"), "text", "required") + F("Category", t("f_category"), "text", "required") + F("Price", t("f_price"), "number", 'required min="0" step="0.01"')
+      + `<label class="field">${t("f_class")}<select name="TaxClass">${Object.keys(CLASSES).map(c => `<option value="${c}">${esc(L(CLASSES[c]))}</option>`).join("")}</select></label>`
+      + `<label class="field">${t("f_desc")}<textarea name="Description" rows="3"></textarea></label><label class="mk" style="font-weight:600"><input type="checkbox" name="InStock" checked> ${t("f_instock")}</label>`,
+      async (fd) => write("create", "Products", { Name: fd.Name, Category: fd.Category, Price: Number(fd.Price), TaxClass: fd.TaxClass, Description: fd.Description || "", InStock: !!fd.InStock }));
+  } else if (table === "Tasks") {
+    openDrawer(t("new_task"), F("Title", t("f_title"), "text", "required"), async (fd) => write("create", "Tasks", { Title: fd.Title, Status: "Open" }));
+  }
 }
 async function setField(table, id, field, value) {
-  try { await api({ action: "update", table, id, payload: { [field]: value } }); delete cache[table]; render(); }
-  catch (e) { setStatus(e.message, "err"); }
+  try { await write("update", table, { [field]: value }, id); render(); } catch (e) { toast(e.message, true); }
 }
-function refresh() { delete cache[current]; render(); }
 
-$("chatform").onsubmit = async (e) => {
-  e.preventDefault();
-  const text = $("chatin").value.trim(); if (!text) return;
-  $("chatin").value = ""; addMsg(text, "me");
-  const wait = addMsg("…", "bot");
-  try { const d = await api({ action: "chat", payload: { message: text } }); wait.textContent = d.reply; }
-  catch (err) { wait.textContent = "שגיאה: " + err.message; }
-};
-function addMsg(t, who) { const d = document.createElement("div"); d.className = "msg " + who; d.textContent = t; $("chatlog").appendChild(d); $("chatlog").scrollTop = 1e9; return d; }
+/* ---------- Chat ---------- */
+function toggleChat(on) { $("chat").classList.toggle("on", on); $("fab").style.display = on ? "none" : ""; if (on) setTimeout(() => $("chatin").focus(), 150); }
+// Tiny, safe markdown for agent replies: escape first, then **bold** and bullet lists.
+const md = (txt) => esc(txt).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/^\s*[*-]\s+/gm, "• ");
+function addMsg(text, who) { const d = document.createElement("div"); d.className = "msg " + who; d.textContent = text; $("chatlog").appendChild(d); $("chatlog").scrollTop = 1e9; return d; }
+async function ask(text) {
+  text = String(text || "").trim(); if (!text) return;
+  addMsg(text, "me"); const wait = addMsg("…", "bot typing");
+  if (isDemo()) { setTimeout(() => { wait.className = "msg bot"; wait.textContent = t("chat_demo"); }, 500); return; }
+  try { const d = await api({ action: "chat", payload: { message: text } }); wait.className = "msg bot"; wait.innerHTML = md(d.reply); }
+  catch (e) { wait.className = "msg bot"; wait.textContent = "⚠ " + e.message; }
+}
+$("chatform").onsubmit = (e) => { e.preventDefault(); const v = $("chatin").value; $("chatin").value = ""; ask(v); };
 
-$("cfgUrl").value = cfg().url; $("cfgKey").value = cfg().key;
+/* ---------- Settings & toast ---------- */
+function openSettings() {
+  const c = cfg();
+  $("settingsIn").innerHTML = `<div class="mk" style="gap:12px"><span class="kpi"><span class="ico">${icon("gear")}</span></span><h3>${t("set_title")}</h3></div>
+    <p class="muted" style="margin:0">${t("set_p")}</p>
+    <label class="field">${t("set_url")}<input id="cfgUrl" dir="ltr" value="${esc(c.url)}"></label>
+    <label class="field">${t("set_key")}<input id="cfgKey" dir="ltr" type="password" value="${esc(c.key)}" autocomplete="off"></label>
+    <div class="mk" style="flex-wrap:wrap;gap:8px"><button class="btn" onclick="saveCfg()">${icon("bolt")} ${t("set_connect")}</button>
+    <button class="btn ghost" onclick="useDemo()">${t("set_demo")}</button><span class="spacer"></span><button class="btn ghost sm" onclick="settings.close()">${t("close")}</button></div>`;
+  settings.showModal();
+}
+function saveCfg() { localStorage.setItem("erpUrl", $("cfgUrl").value.trim() || DEFAULT_URL); localStorage.setItem("erpKey", $("cfgKey").value.trim()); settings.close(); S.data = {}; render(); }
+function useDemo() { localStorage.removeItem("erpKey"); settings.close(); S.data = {}; render(); }
+let toastT; function toast(msg, err) { const el = $("toast"); el.textContent = msg; el.className = "toast on" + (err ? " err" : ""); clearTimeout(toastT); toastT = setTimeout(() => el.className = "toast", 2800); }
+
+window.addEventListener("scroll", () => $("top").classList.toggle("scrolled", scrollY > 4));
+window.addEventListener("hashchange", () => { const v = location.hash.slice(1); if (v && v !== S.view) { S.view = v; render(); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeDrawer(); toggleChat(false); } });
 render();
 </script>
 </body>
