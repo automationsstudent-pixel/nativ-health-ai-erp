@@ -242,10 +242,18 @@ td.n, th.n { text-align:end; }
 .chat form input { flex:1; border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
 
 /* dialog + toast */
-dialog { border:0; border-radius:22px; padding:0; width:min(480px, 92vw); box-shadow:var(--shadow-lg); }
+dialog { border:0; border-radius:22px; padding:0; width:min(560px, 94vw); max-height:92vh; box-shadow:var(--shadow-lg); }
 dialog::backdrop { background:rgba(15,23,42,.4); backdrop-filter: blur(2px); }
 dialog .in { padding:24px; display:flex; flex-direction:column; gap:14px; }
 dialog h3 { margin:0; font-size:19px; }
+.chs { display:flex; flex-direction:column; gap:8px; }
+.chs h4 { margin:6px 0 0; font-size:14px; }
+.ch { display:grid; grid-template-columns:38px 1fr auto; align-items:center; gap:12px; padding:10px 12px; border:1px solid var(--line); border-radius:14px; background:var(--card); }
+.ch .ci { width:38px; height:38px; border-radius:12px; display:grid; place-items:center; background:var(--brand-50); color:var(--brand-700); }
+.ch.off .ci { background:var(--mute-bg); color:var(--mute); }
+.ch .nm { font-weight:700; font-size:13.5px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.ch .ds { font-size:12px; color:var(--ink-3); margin-top:2px; }
+.ch a { font-size:12px; font-weight:600; color:var(--brand-700); text-decoration:none; }
 .toast { position:fixed; bottom:26px; inset-inline-start:50%; transform: translate(50%, 30px); z-index:60; background:var(--ink); color:#fff; padding:11px 16px; border-radius:12px; font-size:13.5px; opacity:0; pointer-events:none; transition: all .2s; box-shadow:var(--shadow-lg); }
 [dir=ltr] .toast { inset-inline-start:50%; transform: translate(-50%, 30px); }
 .toast.on { opacity:1; transform: translate(50%, 0); }
@@ -339,6 +347,9 @@ const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":
 
 /* ---------- Icons (inline, no dependencies) ---------- */
 const ICONS = {
+  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  tg:'<path d="M21 4 3 11l6 2 2 6 3-4 5 4z"/><path d="m9 13 8-6"/>',
+  shield:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>',
   home:'<rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/>',
   invoice:'<path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/>',
   leads:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-4-5.6"/>',
@@ -516,6 +527,13 @@ const I18N = {
     sug1:"כמה חשבוניות פתוחות יש?", sug2:"מה המע״מ על מכשיר שמיעה בגרמניה?", sug3:"אילו לידים מעוניינים?",
     banner:"<b>מצב הדגמה.</b> הנתונים כאן לדוגמה בלבד. להצגת הנתונים החיים מ-Airtable יש להזין מפתח.", connect:"התחברות",
     set_title:"חיבור ל-n8n", set_p:"כתובת ה-Webhook של WF13 והמפתח. נשמרים רק בדפדפן הזה — לא בקוד ולא בגיטהאב. מפתח הדגמה מאפשר צפייה וצ׳אט בלבד.", set_url:"Webhook URL", set_key:"מפתח", set_connect:"התחברות לנתונים החיים", set_demo:"להמשיך עם נתוני הדגמה", set_clear:"ניתוק",
+    ch_title:"ערוצי תקשורת עם לקוחות", ch_p:"הערוצים והסוכנים שפועלים היום ב-n8n. בקשה לנציג פותחת משימה ב-Airtable ומתריעה לבעל העסק.",
+    ch_live:"פעיל", ch_planned:"בתכנון", ch_internal:"פנימי", ch_open:"פתיחה",
+    ch_support:"בוט שירות לקוחות בטלגרם", ch_support_d:"WF5 · תפריט כפתורים בעברית ובאנגלית, תשובות מבסיס הידע (RAG), העברה לנציג",
+    ch_sales:"סוכן מכירות במייל", ch_sales_d:"WF4a/4b · מייל פנייה ללידים ומעקב אחר תשובות ב-Gmail",
+    ch_manager:"בוט מנהל בטלגרם", ch_manager_d:"WF9 · דוחות, משימות והתראות לבעל העסק",
+    ch_app:"עוזר AI באפליקציה", ch_app_d:"WF13 · הצ׳אט בצד המסך, קורא מ-Airtable",
+    ch_wa:"WhatsApp Business", ch_wa_d:"בגרסה הבאה: אותו בוט שירות דרך WhatsApp Cloud API",
     err_net:"אין חיבור לשרת", read_only:"מפתח ההדגמה מאפשר צפייה וצ׳אט בלבד",
   },
   en: {
@@ -542,6 +560,13 @@ const I18N = {
     sug1:"How many open invoices are there?", sug2:"What's the VAT on a hearing aid in Germany?", sug3:"Which leads are interested?",
     banner:"<b>Demo mode.</b> These numbers are sample data. Enter a key to see the live Airtable data.", connect:"Connect",
     set_title:"Connect to n8n", set_p:"WF13's webhook URL and key. Stored only in this browser, never in the code or on GitHub. A demo key allows viewing and chat only.", set_url:"Webhook URL", set_key:"Key", set_connect:"Connect to live data", set_demo:"Continue with demo data", set_clear:"Disconnect",
+    ch_title:"Customer channels", ch_p:"The channels and agents running in n8n today. A request for a person opens a task in Airtable and alerts the owner.",
+    ch_live:"Live", ch_planned:"Planned", ch_internal:"Internal", ch_open:"Open",
+    ch_support:"Telegram customer-service bot", ch_support_d:"WF5 · Hebrew/English button menu, answers from the knowledge base (RAG), handoff to a person",
+    ch_sales:"Sales email agent", ch_sales_d:"WF4a/4b · outreach emails to leads and reply tracking in Gmail",
+    ch_manager:"Telegram manager bot", ch_manager_d:"WF9 · reports, tasks and alerts for the owner",
+    ch_app:"AI assistant in this app", ch_app_d:"WF13 · the side chat, reads from Airtable",
+    ch_wa:"WhatsApp Business", ch_wa_d:"Next version: the same service bot over the WhatsApp Cloud API",
     err_net:"Can't reach the server", read_only:"The demo key allows viewing and chat only",
   },
 };
@@ -970,8 +995,22 @@ function openSettings() {
     <label class="field">${t("set_url")}<input id="cfgUrl" dir="ltr" value="${esc(c.url)}"></label>
     <label class="field">${t("set_key")}<input id="cfgKey" dir="ltr" type="password" value="${esc(c.key)}" autocomplete="off"></label>
     <div class="mk" style="flex-wrap:wrap;gap:8px"><button class="btn" onclick="saveCfg()">${icon("bolt")} ${t("set_connect")}</button>
-    <button class="btn ghost" onclick="useDemo()">${t("set_demo")}</button><span class="spacer"></span><button class="btn ghost sm" onclick="settings.close()">${t("close")}</button></div>`;
+    <button class="btn ghost" onclick="useDemo()">${t("set_demo")}</button><span class="spacer"></span><button class="btn ghost sm" onclick="settings.close()">${t("close")}</button></div>
+    ${channelsHtml()}`;
   settings.showModal();
+}
+function channelsHtml() {
+  const C = [
+    ["tg", "ch_support", "ch_support_d", "ok", "ch_live", "https://t.me/NativHealth_Support_bot"],
+    ["mail", "ch_sales", "ch_sales_d", "ok", "ch_live"],
+    ["shield", "ch_manager", "ch_manager_d", "brand", "ch_internal"],
+    ["chat", "ch_app", "ch_app_d", "brand", "ch_internal"],
+    ["chat", "ch_wa", "ch_wa_d", "", "ch_planned"],
+  ];
+  return `<div class="chs"><h4>${t("ch_title")}</h4><p class="muted" style="margin:0 0 4px;font-size:12.5px">${t("ch_p")}</p>
+    ${C.map(([ic, n, d, cls, st, url]) => `<div class="ch${cls ? "" : " off"}"><span class="ci">${icon(ic)}</span>
+      <div><div class="nm">${esc(t(n))} <span class="chip ${cls}"><span class="d"></span>${t(st)}</span></div><div class="ds">${esc(t(d))}</div></div>
+      ${url ? `<a href="${url}" target="_blank" rel="noopener">${t("ch_open")} ${icon("ext")}</a>` : "<span></span>"}</div>`).join("")}</div>`;
 }
 function saveCfg() { localStorage.setItem("erpUrl", $("cfgUrl").value.trim() || DEFAULT_URL); localStorage.setItem("erpKey", $("cfgKey").value.trim()); settings.close(); S.data = {}; render(); }
 function useDemo() { localStorage.removeItem("erpKey"); settings.close(); S.data = {}; render(); }

@@ -3,23 +3,24 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## WF5 - Customer service bot (Telegram #2)\nRAG over Qdrant: 'faq' (Nativ Health FAQ, loaded by WF6) + 'nativ_catalog' (products, loaded by WF7). Memory per chat.id.\nHandoff to human: customer explicitly asks for one (e.g. 'נציג', 'אפשר לדבר עם נציג', 'talk to a human'; a question like 'אתה נציג של מי?' is not a request), or the agent answers with [HANDOFF] -> Task in Airtable + alert to owner.\nAgent failure -> polite 'temporary problem' message (error handling).",
-        "width": 460,
-        "height": 280
+        "content": "## WF5 - Customer service bot (Telegram #2)\nBilingual menu: /start, 'שלום', 'hi' or the Main menu button -> inline-keyboard menu (HE/EN, language toggle). Button presses (callback_query) are acknowledged and mapped by 'Normalize' to a normal question, so they use the same handoff + RAG path.\nRAG over Qdrant: 'faq' (Nativ Health FAQ, loaded by WF6) + 'nativ_catalog' (products, loaded by WF7). Memory per chat id.\nHandoff to human: customer writes 'נציג'/'agent' or taps the person button, or the agent answers with [HANDOFF] -> Task in Airtable + alert to owner.\nAgent failure -> polite 'temporary problem' message (error handling).",
+        "width": 480,
+        "height": 340
       },
       "id": "4f1977cb-aed9-4ea7-859b-3df622d7df03",
       "name": "Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -460,
-        -340
+        -520,
+        -380
       ]
     },
     {
       "parameters": {
         "updates": [
-          "message"
+          "message",
+          "callback_query"
         ],
         "additionalFields": {}
       },
@@ -50,7 +51,7 @@
           "conditions": [
             {
               "id": "7289a85c-d878-4944-8e40-6e5ef7cb3b54",
-              "leftValue": "={{ $json.message.text }}",
+              "leftValue": "={{ $('Normalize').item.json.message.text }}",
               "rightValue": "",
               "operator": {
                 "type": "string",
@@ -68,14 +69,14 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        220,
+        1120,
         0
       ]
     },
     {
       "parameters": {
-        "chatId": "={{ $('Customer message').item.json.message.chat.id }}",
-        "text": "אפשר לשלוח רק הודעות טקסט 🙂",
+        "chatId": "={{ $('Normalize').item.json.chat_id }}",
+        "text": "={{ $('Normalize').item.json.L.textOnly }}",
         "additionalFields": {
           "appendAttribution": false
         }
@@ -85,7 +86,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        440,
+        1340,
         200
       ],
       "credentials": {
@@ -108,7 +109,7 @@
           "conditions": [
             {
               "id": "361708c9-e009-4575-b0fb-8fe80c3348fa",
-              "leftValue": "={{ /^\\s*(נציג|נציג אנושי|agent|human|human agent|representative)[\\s!?.]*$|נציג\\s*(אנושי|אמיתי)|(לדבר|לשוחח|תעביר|תעבירו|להעביר|לחבר|תחבר|תחברו|רוצה|אפשר|מבקש|מבקשת|מבקשים|צריך|צריכה|צריכים)\\s+(\\S+\\s+){0,2}[לה]?נציג|אדם\\s*אמיתי|(talk|speak|chat)\\s+(to|with)\\s+(a\\s+|an\\s+|the\\s+)?(human|person|agent|representative|someone)|(real|live)\\s+(person|agent|human)|human\\s+agent/i.test($json.message.text || '') }}",
+              "leftValue": "={{ /^\\s*(נציג|נציג אנושי|agent|human|human agent|representative)[\\s!?.]*$|נציג\\s*(אנושי|אמיתי)|(לדבר|לשוחח|תעביר|תעבירו|להעביר|לחבר|תחבר|תחברו|רוצה|אפשר|מבקש|מבקשת|מבקשים|צריך|צריכה|צריכים)\\s+(\\S+\\s+){0,2}[לה]?נציג|אדם\\s*אמיתי|(talk|speak|chat)\\s+(to|with)\\s+(a\\s+|an\\s+|the\\s+)?(human|person|agent|representative|someone)|(real|live)\\s+(person|agent|human)|human\\s+agent/i.test($('Normalize').item.json.message.text || '') }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -126,14 +127,14 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        440,
+        1340,
         -40
       ]
     },
     {
       "parameters": {
         "promptType": "define",
-        "text": "={{ $json.message.text }}",
+        "text": "={{ $('Normalize').item.json.message.text }}",
         "hasOutputParser": false,
         "options": {
           "systemMessage": "אתה נציג שירות הלקוחות של נתיב (Nativ Health), יבואנית ישראלית של מכשירי בריאות אלקטרוניים לבית, ברחוב הברזל 30, תל אביב.\nהמשימה של נתיב: לגשר על פערים בנגישות לטיפול, בבית ובעולם. הסלוגן: \"A path to care, wherever you live.\"\nהצג את עצמך כנציג הדיגיטלי של נתיב (Nativ Health) רק בתשובה הראשונה בשיחה או כששואלים מי אתה, לא בכל הודעה. אל תשתמש בשם אחר לעסק.\nלפני כל תשובה חפש: מדיניות, משלוחים, החזרות, אחריות, תשלומים וחשבוניות -> בכלי policies.\nמוצרים, מחירים ומלאי -> בכלי products.\nענה רק לפי מה שנמצא בכלים. אל תמציא מחירים, הנחות, מועדים או הבטחות.\nאל תבקש ואל תקבל מספר כרטיס אשראי, CVV, סיסמה או תעודת זהות. אל תיתן ייעוץ רפואי ואל תפרש מדידות: בשאלה רפואית הפנה לרופא, לאחות או לרוקח. במצב חירום רפואי הפנה מיד למספר החירום לפי המדינה שבכלי policies (בישראל 101).\n\nהעברה לנציג: התחל את התשובה ב-[HANDOFF] ואז משפט קצר ללקוח, כש:\n- מדובר בעסקה, החזר, זיכוי או מחלוקת מעל 5,000 ₪\n- יש בעיית בטיחות במכשיר (סוללה נפוחה, התחממות, עשן, כוויה או גירוי עור, מדידות שגויות בעקביות)\n- מוזכרים עורך דין, תביעה, הרשות להגנת הצרכן או תקשורת\n- הלקוח ביקש נציג פעמיים (שאלה כמו \"אתה נציג של מי?\" היא שאלה עליך, לא בקשה לנציג אנושי)\n- אין לך תשובה ודאית מהכלים\nלפני ההעברה בקש מספר הזמנה ותיאור קצר, אם עוד לא קיבלת.\n\nענה בשפה של ההודעה האחרונה של הלקוח (עברית או אנגלית), בטון אדיב וקצר, עד 4 משפטים. בעברית נסח בלשון ניטרלית מגדרית (למשל \"כדאי לשים לב\", \"יש לפנות\", \"אפשר\"), בלי לפנות ללקוח בלשון זכר או נקבה."
@@ -144,7 +145,7 @@
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 2,
       "position": [
-        700,
+        1600,
         0
       ],
       "onError": "continueErrorOutput"
@@ -161,7 +162,7 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1.2,
       "position": [
-        600,
+        1500,
         220
       ],
       "credentials": {
@@ -174,7 +175,7 @@
     {
       "parameters": {
         "sessionIdType": "customKey",
-        "sessionKey": "={{ $('Customer message').item.json.message.chat.id }}",
+        "sessionKey": "={{ $('Normalize').item.json.chat_id }}",
         "contextWindowLength": 10
       },
       "id": "f9ff8114-017c-451d-8d52-5dc85f6bea55",
@@ -182,7 +183,7 @@
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,
       "position": [
-        740,
+        1640,
         220
       ]
     },
@@ -204,7 +205,7 @@
       "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
       "typeVersion": 1.1,
       "position": [
-        880,
+        1780,
         220
       ],
       "credentials": {
@@ -232,7 +233,7 @@
       "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
       "typeVersion": 1.1,
       "position": [
-        1020,
+        1920,
         220
       ],
       "credentials": {
@@ -251,7 +252,7 @@
       "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
       "typeVersion": 1,
       "position": [
-        950,
+        1850,
         420
       ],
       "credentials": {
@@ -290,16 +291,33 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        960,
+        1860,
         -60
       ]
     },
     {
       "parameters": {
-        "chatId": "={{ $('Customer message').item.json.message.chat.id }}",
+        "chatId": "={{ $('Normalize').item.json.chat_id }}",
         "text": "={{ $json.output }}",
         "additionalFields": {
           "appendAttribution": false
+        },
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "={{ $('Normalize').item.json.L.menu }}",
+                    "additionalFields": {
+                      "callback_data": "={{ $('Normalize').item.json.lang }}:menu"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
         }
       },
       "id": "b3b36d6f-0956-41ea-bba9-48100d56f1d9",
@@ -307,7 +325,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        1200,
+        2100,
         0
       ],
       "credentials": {
@@ -336,7 +354,7 @@
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "Title": "=נציג: לקוח {{ $('Customer message').item.json.message.chat.id }} ({{ $('Customer message').item.json.message.from.first_name }}): {{ $('Customer message').item.json.message.text }}",
+            "Title": "=נציג: לקוח {{ $('Normalize').item.json.chat_id }} ({{ $('Normalize').item.json.message.from.first_name }}): {{ $('Normalize').item.json.message.text }}",
             "Status": "Open"
           },
           "matchingColumns": [],
@@ -370,7 +388,7 @@
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
       "position": [
-        1200,
+        2100,
         -260
       ],
       "credentials": {
@@ -383,7 +401,7 @@
     {
       "parameters": {
         "chatId": "123456789",
-        "text": "=🙋 לקוח ביקש נציג\nצ'אט: {{ $('Customer message').item.json.message.chat.id }}\nהודעה: {{ $('Customer message').item.json.message.text }}",
+        "text": "=🙋 לקוח ביקש נציג\nצ'אט: {{ $('Normalize').item.json.chat_id }}\nהודעה: {{ $('Normalize').item.json.message.text }}",
         "additionalFields": {
           "appendAttribution": false
         }
@@ -393,7 +411,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        1420,
+        2320,
         -260
       ],
       "credentials": {
@@ -406,8 +424,8 @@
     },
     {
       "parameters": {
-        "chatId": "={{ $('Customer message').item.json.message.chat.id }}",
-        "text": "העברתי את הפנייה לנציג. נציג זמין בימים א'–ה' 9:00–18:00 וביום ו' 9:00–13:00, אפשר גם להתקשר ל-03-555-1234.",
+        "chatId": "={{ $('Normalize').item.json.chat_id }}",
+        "text": "={{ $('Normalize').item.json.L.handedOff }}",
         "additionalFields": {
           "appendAttribution": false
         }
@@ -417,7 +435,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        1640,
+        2540,
         -260
       ],
       "credentials": {
@@ -429,8 +447,8 @@
     },
     {
       "parameters": {
-        "chatId": "={{ $('Customer message').item.json.message.chat.id }}",
-        "text": "סליחה, יש תקלה זמנית. נסו שוב בעוד כמה דקות או התקשרו ל-03-555-1234.",
+        "chatId": "={{ $('Normalize').item.json.chat_id }}",
+        "text": "={{ $('Normalize').item.json.L.sorry }}",
         "additionalFields": {
           "appendAttribution": false
         }
@@ -440,7 +458,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        960,
+        1860,
         160
       ],
       "credentials": {
@@ -449,6 +467,214 @@
           "name": "Telegram - Customer bot"
         }
       }
+    },
+    {
+      "name": "Normalize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Normalize a Telegram update (text message or inline-button press) into one shape.\nconst j = $input.first().json;\nconst u = (j.body && (j.body.message || j.body.callback_query)) ? j.body : j;\nconst cb = u.callback_query;\nconst m = cb ? (cb.message || {}) : (u.message || {});\nconst from = (cb ? cb.from : m.from) || {};\nconst chatId = (m.chat || {}).id;\nconst raw = cb ? String(cb.data || '') : String(m.text || '');\nconst name = from.first_name || '';\n\nconst Q = {\n  invoice:  { he: 'איך מקבלים חשבונית מס על ההזמנה שלי, ואיפה אפשר לראות אותה?', en: 'How do I get a tax invoice for my order, and where can I find it?' },\n  order:    { he: 'אני רוצה לבדוק את הסטטוס של ההזמנה שלי. מה צריך בשביל זה?', en: 'I want to check the status of my order. What do you need from me?' },\n  returns:  { he: 'מה מדיניות ההחזרות וההחלפות שלכם?', en: 'What is your returns and exchange policy?' },\n  fault:    { he: 'יש תקלה במכשיר שקניתי. מה עושים ומה מכסה האחריות?', en: 'My device has a fault. What should I do, and what does the warranty cover?' },\n  shipping: { he: 'לאילו מדינות אתם שולחים, כמה זמן זה לוקח ומה לגבי מכס?', en: 'Which countries do you ship to, how long does it take, and what about customs?' },\n  products: { he: 'אילו מוצרים יש לכם ובאילו מחירים?', en: 'Which products do you sell, and at what prices?' },\n  human:    { he: 'נציג', en: 'agent' },\n};\n\nlet lang, isMenu = false, text = cb ? '' : (m.text || '');\nif (cb) {\n  const [l, key] = raw.split(':');\n  lang = l === 'en' ? 'en' : 'he';\n  if (Q[key]) text = Q[key][lang];\n  else isMenu = true; // \"menu\" or anything unknown -> show the menu again\n} else {\n  const lc = String(from.language_code || '');\n  lang = /[֐-׿]/.test(raw) ? 'he' : (/[a-z]/i.test(raw) && !raw.trim().startsWith('/') ? 'en' : (lc && !/^(he|iw)/.test(lc) ? 'en' : 'he'));\n  isMenu = /^\\s*(\\/start|\\/menu|\\/help|menu|start|help|hi|hello|hey|תפריט|שלום|היי|הי|אהלן|הלו)[\\s!?.]*$/i.test(raw);\n}\n\nconst L = lang === 'en' ? {\n  menuText: `Hi${name ? ' ' + name : ''} 👋\\nThis is Nativ Health customer care.\\n\\nHow can we help? Pick a topic below 👇\\nYou can also just type a question at any time.`,\n  invoice: '🧾 Invoices & receipts', order: '📦 Track my order',\n  returns: '↩️ Returns & exchanges', fault: '🛠️ Report a fault',\n  shipping: '🌍 Shipping & customs', products: '🩺 Products & prices',\n  human: '🙋 Talk to a person', toggle: '🌐 עברית', toggleData: 'he:menu',\n  menu: '🏠 Main menu',\n  handedOff: 'I have passed your request to a person. We are available Sun–Thu 9:00–18:00 and Fri 9:00–13:00 (Israel time), or call +972-3-555-1234.',\n  sorry: 'Sorry, something went wrong on our side. Please try again in a few minutes or call +972-3-555-1234.',\n  textOnly: 'I can only read text messages for now 🙂',\n} : {\n  menuText: `שלום${name ? ' ' + name : ''} 👋\\nכאן שירות הלקוחות של נתיב (Nativ Health).\\n\\nבמה אפשר לעזור? בוחרים נושא 👇\\nאפשר גם פשוט לכתוב שאלה בכל שלב.`,\n  invoice: '🧾 חשבוניות וקבלות', order: '📦 מעקב הזמנה',\n  returns: '↩️ החזרות והחלפות', fault: '🛠️ דיווח על תקלה',\n  shipping: '🌍 משלוחים ומכס', products: '🩺 מוצרים ומחירים',\n  human: '🙋 שיחה עם נציג', toggle: '🌐 English', toggleData: 'en:menu',\n  menu: '🏠 תפריט ראשי',\n  handedOff: \"העברתי את הפנייה לנציג. נציג זמין בימים א'–ה' 9:00–18:00 וביום ו' 9:00–13:00, אפשר גם להתקשר ל-03-555-1234.\",\n  sorry: 'סליחה, יש תקלה זמנית. אפשר לנסות שוב בעוד כמה דקות או להתקשר ל-03-555-1234.',\n  textOnly: 'אפשר לשלוח רק הודעות טקסט 🙂',\n};\n\nreturn [{ json: {\n  chat_id: chatId, lang, isMenu, isButton: !!cb, queryId: cb ? cb.id : null,\n  message: { chat: { id: chatId }, from: { id: from.id, first_name: name }, text },\n  L,\n} }];\n"
+      },
+      "id": "99bc080e-52d5-4680-b74e-9d7e7dd420ab"
+    },
+    {
+      "name": "Button press?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "b1a7c0de-0001-4000-8000-000000000001",
+              "leftValue": "={{ $json.isButton }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "579c2f5c-18b0-432b-8a44-8fea854c0eb7"
+    },
+    {
+      "name": "Ack button",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        -128
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram - Customer bot"
+        }
+      },
+      "parameters": {
+        "resource": "callback",
+        "operation": "answerQuery",
+        "queryId": "={{ $('Normalize').item.json.queryId }}",
+        "additionalFields": {}
+      },
+      "id": "c6931e31-a00b-4db2-adf1-38208f903fe2",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Menu?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "b1a7c0de-0002-4000-8000-000000000002",
+              "leftValue": "={{ $('Normalize').item.json.isMenu }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "0267843f-3d1b-47a7-8061-e9f1cfee046d"
+    },
+    {
+      "name": "Send menu",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1124,
+        -208
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram - Customer bot"
+        }
+      },
+      "parameters": {
+        "chatId": "={{ $('Normalize').item.json.chat_id }}",
+        "text": "={{ $('Normalize').item.json.L.menuText }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "={{ $('Normalize').item.json.L.invoice }}",
+                    "additionalFields": {
+                      "callback_data": "={{ $('Normalize').item.json.lang }}:invoice"
+                    }
+                  },
+                  {
+                    "text": "={{ $('Normalize').item.json.L.order }}",
+                    "additionalFields": {
+                      "callback_data": "={{ $('Normalize').item.json.lang }}:order"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "={{ $('Normalize').item.json.L.returns }}",
+                    "additionalFields": {
+                      "callback_data": "={{ $('Normalize').item.json.lang }}:returns"
+                    }
+                  },
+                  {
+                    "text": "={{ $('Normalize').item.json.L.fault }}",
+                    "additionalFields": {
+                      "callback_data": "={{ $('Normalize').item.json.lang }}:fault"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "={{ $('Normalize').item.json.L.shipping }}",
+                    "additionalFields": {
+                      "callback_data": "={{ $('Normalize').item.json.lang }}:shipping"
+                    }
+                  },
+                  {
+                    "text": "={{ $('Normalize').item.json.L.products }}",
+                    "additionalFields": {
+                      "callback_data": "={{ $('Normalize').item.json.lang }}:products"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "={{ $('Normalize').item.json.L.human }}",
+                    "additionalFields": {
+                      "callback_data": "={{ $('Normalize').item.json.lang }}:human"
+                    }
+                  },
+                  {
+                    "text": "={{ $('Normalize').item.json.L.toggle }}",
+                    "additionalFields": {
+                      "callback_data": "={{ $('Normalize').item.json.L.toggleData }}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "f136a068-b45c-488e-99e4-a5a3d3c4a70f"
     }
   ],
   "connections": {
@@ -456,7 +682,7 @@
       "main": [
         [
           {
-            "node": "Text message?",
+            "node": "Normalize",
             "type": "main",
             "index": 0
           }
@@ -612,6 +838,64 @@
           {
             "node": "Support agent",
             "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize": {
+      "main": [
+        [
+          {
+            "node": "Button press?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Button press?": {
+      "main": [
+        [
+          {
+            "node": "Ack button",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Menu?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ack button": {
+      "main": [
+        [
+          {
+            "node": "Menu?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Menu?": {
+      "main": [
+        [
+          {
+            "node": "Send menu",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Text message?",
+            "type": "main",
             "index": 0
           }
         ]

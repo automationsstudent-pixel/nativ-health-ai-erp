@@ -52,7 +52,7 @@ _Screenshots of the workflows, the Airtable base, the bots and the app go in [`d
 | WF3 - Lead intake and dedupe | Airtable: new row in Leads | Loops leads one by one, validates the email, finds the same email in another row (case-insensitive) | `Invalid` / `Duplicate` / `New` |
 | WF4a - Sales cold email | Every 3 hours | Takes ONE `New` lead, Sales agent writes a Hebrew email with up to 2 in-stock catalog products, Gmail sends it in the branded RTL HTML template (`templates/sales-email.html`), lead → `Contacted` | Gmail retries 3×, then `Status=Error` + `ErrorNote` |
 | WF4b - Sales check replies | Every 30 minutes | Looks for replies from `Contacted` leads, agent classifies `Interested` / `Not Interested` / `Question` and answers politely in the same branded template | Gmail retries 3× |
-| WF5 - Customer service bot | Telegram #2 | RAG agent over Qdrant (`faq` = Nativ Health FAQ, `nativ_catalog` = products), memory per chat, answers in the customer's language | Handoff to a human (explicit request such as "נציג" / "talk to a human", or the agent's `[HANDOFF]`) → Airtable task + owner alert; agent failure → polite fallback |
+| WF5 - Customer service bot | Telegram #2 | Bilingual button menu (Hebrew/English inline keyboard: invoices, order status, returns, faults, shipping, products, talk to a person); RAG agent over Qdrant (`faq` = Nativ Health FAQ, `nativ_catalog` = products), memory per chat, answers in the customer's language | Handoff to a human (explicit request such as "נציג" / "talk to a human", or the agent's `[HANDOFF]`) → Airtable task + owner alert; agent failure → polite fallback |
 | WF6 - Policies to vector store | Manual | Downloads the Google Doc *Nativ Health FAQ* (Drive: `Nativ Health / Knowledge Base`, an RTL copy of `docs/nativ-health-faq.md`) as Markdown and loads it into Qdrant collection `faq` | |
 | WF7 - Products to vector store | Manual | Loads every Airtable product into Qdrant collection `nativ_catalog` | |
 | WF8 - Issue invoice to Drive | Every 5 minutes | Takes ONE `Validated` invoice without a number (queue, oldest first, so numbers are chronological and never collide), gives it the next running number, renders the branded Hebrew RTL template, converts it to PDF (temporary Google Doc → Drive export), uploads `invoice-N.pdf` to the Drive folder `Nativ Health / Invoices`, saves the link, `Status=Issued` | Google Doc, PDF export and Drive upload retry 3×, then `Status=Error` + `ErrorNote` |
@@ -65,7 +65,7 @@ All workflows are published (active) except WF6 and WF7. Those two are manual, o
 ## The three agents
 
 1. **Manager agent** (WF9, Telegram #1): answers the owner about revenue, unpaid invoices and status counts from pre-computed numbers, so it can't invent figures.
-2. **Customer service agent** (WF5, Telegram #2): RAG over the Nativ Health FAQ and the product catalog, with clear handoff rules (over ₪5,000, safety issues, legal threats, asked twice, no sure answer).
+2. **Customer service agent** (WF5, Telegram #2): greets with a Hebrew/English button menu (button presses become normal questions, so they use the same RAG and handoff path); RAG over the Nativ Health FAQ and the product catalog, with clear handoff rules (over ₪5,000, safety issues, legal threats, asked twice, no sure answer).
 3. **Sales agent** (WF4a/WF4b, Gmail): writes the first email to new leads and classifies their replies.
 
 ## Airtable
@@ -101,9 +101,11 @@ What's in it:
 - **Tax engine**: a market × product-type matrix (click a cell to edit or override a rule), the full rule list with validity dates, and the *one product, five tax answers* calculator with an as-of date.
 - **AI assistant** (WF13 agent) that can also answer tax questions from the TaxRules table.
 - **Demo data mode**: without a key the app shows clearly labelled sample data, so it can be explored before connecting.
+- **Customer channels** (in *Connection settings*): the live channels and agents (Telegram service bot with its button menu, sales email agent, manager bot, in-app assistant) and WhatsApp Business marked as planned for the next version.
 
 ![Tax engine: one product, five tax answers (English)](docs/screenshots/app-tax-engine-en.png)
 ![Tax rule matrix (Hebrew)](docs/screenshots/app-tax-matrix-he.png)
+![Customer channels in the settings (English)](docs/screenshots/app-channels-en.png)
 
 To run your own copy, open `dashboard.html` locally or on any static host and change the webhook URL in the same dialog.
 
