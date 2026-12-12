@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## WF6 - Policies (FAQ) -> Qdrant (manual)\nDownloads ai-electronics-faq.md from your Drive and loads it into the Qdrant collection 'policies'.\nBefore re-running, delete the 'policies' collection in the Qdrant dashboard so chunks don't duplicate.\nRun WF6 and WF7 once after setup; Qdrant keeps them after restarts.",
+        "content": "## WF6 - Policies (FAQ) -> Qdrant (manual)\nDownloads docs/nativ-health-faq.md (the Nativ Health FAQ: orders, shipping to 5 markets, returns and hygiene, warranty, VAT, invoices, B2B, bot and handoff rules) from Drive and loads it into the Qdrant collection 'faq'.\nQdrant insert appends: before re-running, delete the 'faq' collection in the Qdrant dashboard so chunks don't duplicate.\nRun WF6 and WF7 once after setup; Qdrant keeps them after restarts.",
         "width": 420,
         "height": 260
       },
@@ -32,7 +32,7 @@
         "operation": "download",
         "fileId": {
           "__rl": true,
-          "value": "1G-zBqLhH8C9kpAk7ZV1nMAOJdYz08S08",
+          "value": "1jfy9jWq9bn7i5b-LmyugNIbqGgr16wrT",
           "mode": "id"
         },
         "options": {}
@@ -57,13 +57,13 @@
         "mode": "insert",
         "qdrantCollection": {
           "__rl": true,
-          "value": "policies",
+          "value": "faq",
           "mode": "id"
         },
         "options": {}
       },
       "id": "68b94ef9-51bc-4d8c-a7bf-0a29aa6fc92c",
-      "name": "Insert into policies",
+      "name": "Insert into faq",
       "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
       "typeVersion": 1.1,
       "position": [
@@ -108,7 +108,7 @@
               },
               {
                 "name": "jurisdiction",
-                "value": "IL"
+                "value": "all"
               }
             ]
           }
@@ -158,7 +158,7 @@
       "main": [
         [
           {
-            "node": "Insert into policies",
+            "node": "Insert into faq",
             "type": "main",
             "index": 0
           }
@@ -169,7 +169,7 @@
       "ai_embedding": [
         [
           {
-            "node": "Insert into policies",
+            "node": "Insert into faq",
             "type": "ai_embedding",
             "index": 0
           }
@@ -180,7 +180,7 @@
       "ai_document": [
         [
           {
-            "node": "Insert into policies",
+            "node": "Insert into faq",
             "type": "ai_document",
             "index": 0
           }
@@ -204,5 +204,6 @@
     "errorWorkflow": "tEn3mRZRatiD94Rh"
   },
   "pinData": {},
-  "active": false
+  "active": false,
+  "description": "WF6 (manual): loads the Nativ Health FAQ into Qdrant collection 'faq' for the RAG bot."
 }
